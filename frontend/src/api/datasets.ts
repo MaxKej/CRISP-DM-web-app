@@ -451,6 +451,64 @@ export const removeDatasetOutliers = async (
   return response.data;
 };
 
+
+// ============================================================
+// PIPELINE HISTORY
+// ============================================================
+
+export interface PipelineOperation {
+  id: string;
+  created_at: string;
+  summary: Record<string, unknown>;
+}
+
+export interface DatasetPipelineHistory {
+  dataset_id: number;
+  dataset_name?: string;
+  operations_count: number;
+  operations: PipelineOperation[];
+  can_undo?: boolean;
+}
+
+export interface DatasetPipelineActionResult {
+  dataset_id: number;
+  detail: string;
+  operations?: PipelineOperation[];
+  operations_count?: number;
+  can_undo?: boolean;
+  undone_operation?: PipelineOperation;
+}
+
+export const getDatasetPipelineHistory = async (
+  datasetId: number,
+): Promise<DatasetPipelineHistory> => {
+  const response = await apiClient.get<DatasetPipelineHistory>(
+    `datasets/${datasetId}/pipeline/`,
+  );
+
+  return response.data;
+};
+
+export const undoDatasetPipeline = async (
+  datasetId: number,
+): Promise<DatasetPipelineActionResult> => {
+  const response = await apiClient.post<DatasetPipelineActionResult>(
+    `datasets/${datasetId}/pipeline/undo/`,
+  );
+
+  return response.data;
+};
+
+export const resetDatasetPipeline = async (
+  datasetId: number,
+): Promise<DatasetPipelineActionResult> => {
+  const response = await apiClient.post<DatasetPipelineActionResult>(
+    `datasets/${datasetId}/pipeline/reset/`,
+  );
+
+  return response.data;
+};
+
 // ============================================================
 // MODELING
 // ============================================================
@@ -460,6 +518,7 @@ export type ModelingTaskType = "regression" | "classification";
 export type RegressionModelType =
   | "linear_regression"
   | "ridge"
+  | "lasso"
   | "xgboost";
 
 export type ClassificationModelType =
@@ -471,10 +530,22 @@ export type ModelingModelType =
   | RegressionModelType
   | ClassificationModelType;
 
+export type ModelingParameterValue =
+  | string
+  | number
+  | boolean
+  | null;
+
+export type ModelingParameters = Record<
+  string,
+  ModelingParameterValue
+>;
+
 export interface ModelingPayload {
   task_type: ModelingTaskType;
   model_type: ModelingModelType;
   excluded_features: string[];
+  model_params?: ModelingParameters;
 }
 
 export const runDatasetModeling = async (
@@ -484,6 +555,27 @@ export const runDatasetModeling = async (
   const response = await apiClient.post<Record<string, unknown>>(
     `datasets/${datasetId}/modeling/`,
     payload,
+  );
+
+  return response.data;
+};
+
+// ============================================================
+// REPORTING
+// ============================================================
+
+export const downloadDatasetReport = async (
+  datasetId: number,
+  modelResult: Record<string, unknown>,
+): Promise<Blob> => {
+  const response = await apiClient.post<Blob>(
+    `datasets/${datasetId}/report/`,
+    {
+      model_result: modelResult,
+    },
+    {
+      responseType: "blob",
+    },
   );
 
   return response.data;

@@ -17,8 +17,13 @@ from .views import (
     DatasetTargetCorrelationsView,
     DatasetTargetView,
     DatasetCorrelationMatrixView,
-    DatasetModelingView
+    DatasetModelingView,
+    DatasetPipelineHistoryView,
+    DatasetPipelineUndoView,
+    DatasetPipelineResetView,
+    DatasetReportView,
 )
+
 
 urlpatterns = [
     path(
@@ -105,5 +110,25 @@ urlpatterns = [
         "<int:pk>/modeling/",
         DatasetModelingView.as_view(),
         name="dataset-modeling",
+    ),
+    path(
+        "<int:pk>/pipeline/",
+        DatasetPipelineHistoryView.as_view(),
+        name="dataset-pipeline-history",
+    ),
+    path(
+        "<int:pk>/pipeline/undo/",
+        DatasetPipelineUndoView.as_view(),
+        name="dataset-pipeline-undo",
+    ),
+    path(
+        "<int:pk>/pipeline/reset/",
+        DatasetPipelineResetView.as_view(),
+        name="dataset-pipeline-reset",
+    ),
+    path(
+        "<int:pk>/report/",
+        DatasetReportView.as_view(),
+        name="dataset-report",
     ),
 ]

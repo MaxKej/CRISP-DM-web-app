@@ -1,4 +1,3 @@
-
 import numpy as np
 
 from sklearn.preprocessing import LabelEncoder
@@ -24,6 +23,7 @@ from .modeling import (
     create_preprocessor,
     get_feature_importance,
     convert_to_list,
+    prepare_model_summary,
 )
 
 from .modeling_charts import (
@@ -33,18 +33,89 @@ from .modeling_charts import (
 )
 
 
-MODELS = {
-    "logistic_regression": lambda: LogisticRegression(
-        max_iter=2000,
-        random_state=RANDOM_STATE,
-    ),
-    "random_forest": lambda: RandomForestClassifier(
-        n_estimators=200,
-        max_depth=None,
-        random_state=RANDOM_STATE,
-        n_jobs=-1,
-    ),
+MODEL_DEFAULTS = {
+    "logistic_regression": {
+        "C": 1.0,
+        "max_iter": 2000,
+    },
+    "random_forest": {
+        "n_estimators": 200,
+        "max_depth": None,
+        "min_samples_split": 2,
+    },
+    "xgboost": {
+        "n_estimators": 300,
+        "max_depth": 6,
+        "learning_rate": 0.05,
+    },
 }
+
+
+def create_classification_model(
+    model_type: str,
+    model_params=None,
+    number_of_classes: int = 2,
+):
+    """Tworzy model klasyfikacyjny z wybranymi parametrami."""
+
+    if model_type not in MODEL_DEFAULTS:
+        raise ValueError(
+            f"Nieobsługiwany model klasyfikacyjny: {model_type}"
+        )
+
+    params = dict(model_params or {})
+    defaults = MODEL_DEFAULTS[model_type]
+
+    unknown_params = set(params) - set(defaults)
+
+    if unknown_params:
+        raise ValueError(
+            "Nieobsługiwane parametry dla wybranego modelu: "
+            + ", ".join(sorted(unknown_params))
+        )
+
+    parameters = {
+        **defaults,
+        **params,
+    }
+
+    if model_type == "logistic_regression":
+        model = LogisticRegression(
+            **parameters,
+            random_state=RANDOM_STATE,
+        )
+
+    elif model_type == "random_forest":
+        model = RandomForestClassifier(
+            **parameters,
+            random_state=RANDOM_STATE,
+            n_jobs=-1,
+        )
+
+    else:
+        if number_of_classes == 2:
+            objective = "binary:logistic"
+            eval_metric = "logloss"
+        else:
+            objective = "multi:softprob"
+            eval_metric = "mlogloss"
+
+        model = XGBClassifier(
+            **parameters,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            objective=objective,
+            eval_metric=eval_metric,
+            num_class=(
+                number_of_classes
+                if number_of_classes > 2
+                else None
+            ),
+            random_state=RANDOM_STATE,
+            n_jobs=-1,
+        )
+
+    return model, parameters
 
 
 def train_classification_model(
@@ -52,16 +123,11 @@ def train_classification_model(
     target_column: str,
     model_type: str,
     excluded_features=None,
+    model_params=None,
 ) -> dict:
     """Trenuje model klasyfikacyjny i przygotowuje wyniki."""
 
-    supported_models = [
-        "logistic_regression",
-        "random_forest",
-        "xgboost",
-    ]
-
-    if model_type not in supported_models:
+    if model_type not in MODEL_DEFAULTS:
         raise ValueError(
             f"Nieobsługiwany model klasyfikacyjny: {model_type}"
         )
@@ -93,35 +159,12 @@ def train_classification_model(
         task_type="classification",
     )
 
-    # Dobór modelu
-    if model_type == "xgboost":
-        if number_of_classes == 2:
-            model = XGBClassifier(
-                n_estimators=300,
-                max_depth=6,
-                learning_rate=0.05,
-                subsample=0.8,
-                colsample_bytree=0.8,
-                objective="binary:logistic",
-                eval_metric="logloss",
-                random_state=RANDOM_STATE,
-                n_jobs=-1,
-            )
-        else:
-            model = XGBClassifier(
-                n_estimators=300,
-                max_depth=6,
-                learning_rate=0.05,
-                subsample=0.8,
-                colsample_bytree=0.8,
-                objective="multi:softprob",
-                eval_metric="mlogloss",
-                num_class=number_of_classes,
-                random_state=RANDOM_STATE,
-                n_jobs=-1,
-            )
-    else:
-        model = MODELS[model_type]()
+    # Dobór modelu i parametrów
+    model, model_parameters = create_classification_model(
+        model_type=model_type,
+        model_params=model_params,
+        number_of_classes=number_of_classes,
+    )
 
     preprocessor = create_preprocessor(
         numeric_features=prepared_data["numeric_features"],
@@ -244,10 +287,22 @@ def train_classification_model(
         ),
     }
 
+    model_summary = prepare_model_summary(
+        pipeline=pipeline,
+        task_type="classification",
+        model_type=model_type,
+        model_parameters=model_parameters,
+        prepared_data=prepared_data,
+        train_rows=len(X_train),
+        test_rows=len(X_test),
+        scale_numeric=model_type == "logistic_regression",
+    )
+
     return {
         "task_type": "classification",
         "model_type": model_type,
         "target_column": target_column,
+        "model_parameters": model_parameters,
 
         "metrics": metrics,
         "charts": charts,
@@ -273,4 +328,6 @@ def train_classification_model(
             "probabilities": convert_to_list(probabilities),
             "classes": convert_to_list(classes),
         },
+
+        "model_summary": model_summary,
     }

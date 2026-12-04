@@ -8,6 +8,7 @@ import type {
   ProfileColumn,
   ModelingTaskType,
   ModelingModelType,
+  ModelingParameters,
 } from "../../api/datasets";
 
 interface ModelingProps {
@@ -32,10 +33,14 @@ const regressionModels = [
     label: "Ridge Regression",
   },
   {
+    value: "lasso",
+    label: "Lasso Regression",
+  },
+  {
     value: "xgboost",
     label: "XGBoost Regressor",
   },
-];
+] as const;
 
 const classificationModels = [
   {
@@ -50,7 +55,36 @@ const classificationModels = [
     value: "xgboost",
     label: "XGBoost Classifier",
   },
-];
+] as const;
+
+const modelDefaults: Record<ModelingModelType, ModelingParameters> = {
+  linear_regression: {
+    fit_intercept: true,
+  },
+  ridge: {
+    alpha: 1.0,
+    fit_intercept: true,
+  },
+  lasso: {
+    alpha: 0.1,
+    fit_intercept: true,
+    max_iter: 10000,
+  },
+  logistic_regression: {
+    C: 1.0,
+    max_iter: 2000,
+  },
+  random_forest: {
+    n_estimators: 200,
+    max_depth: null,
+    min_samples_split: 2,
+  },
+  xgboost: {
+    n_estimators: 300,
+    max_depth: 6,
+    learning_rate: 0.05,
+  },
+};
 
 const Modeling = ({
   datasetId,
@@ -63,6 +97,9 @@ const Modeling = ({
 
   const [modelType, setModelType] =
     useState<ModelingModelType>("linear_regression");
+
+  const [modelParams, setModelParams] =
+    useState<ModelingParameters>(modelDefaults.linear_regression);
 
   const [excludedFeatures, setExcludedFeatures] =
     useState<string[]>([]);
@@ -77,13 +114,22 @@ const Modeling = ({
       : classificationModels;
 
   const handleTaskChange = (value: ModelingTaskType) => {
-    setTaskType(value);
-
-    setModelType(
+    const newModelType: ModelingModelType =
       value === "regression"
         ? "linear_regression"
-        : "logistic_regression",
-    );
+        : "logistic_regression";
+
+    setTaskType(value);
+    setModelType(newModelType);
+    setModelParams({ ...modelDefaults[newModelType] });
+
+    setIsCompleted(false);
+    setError(null);
+  };
+
+  const handleModelChange = (value: ModelingModelType) => {
+    setModelType(value);
+    setModelParams({ ...modelDefaults[value] });
 
     setIsCompleted(false);
     setError(null);
@@ -98,6 +144,33 @@ const Modeling = ({
         ? [...previous, columnName]
         : previous.filter((column) => column !== columnName),
     );
+
+    setIsCompleted(false);
+    setError(null);
+  };
+
+  const updateNumberParameter = (
+    name: string,
+    value: string,
+    fallback: number,
+  ) => {
+    setModelParams((previous) => ({
+      ...previous,
+      [name]: value === "" ? fallback : Number(value),
+    }));
+
+    setIsCompleted(false);
+    setError(null);
+  };
+
+  const updateBooleanParameter = (
+    name: string,
+    value: boolean,
+  ) => {
+    setModelParams((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
 
     setIsCompleted(false);
     setError(null);
@@ -124,9 +197,10 @@ const Modeling = ({
         task_type: taskType,
         model_type: modelType,
         excluded_features: excludedFeatures,
+        model_params: modelParams,
       });
 
-        onModelingComplete({
+      onModelingComplete({
         task_type: taskType,
         model_type: modelType,
         result,
@@ -159,6 +233,40 @@ const Modeling = ({
       setIsTraining(false);
     }
   };
+
+  const renderNumberInput = (
+    label: string,
+    name: string,
+    defaultValue: number,
+    min: number,
+    step = 1,
+  ) => (
+    <div>
+      <label
+        htmlFor={`model-param-${name}`}
+        className="block text-sm font-medium text-gray-700"
+      >
+        {label}
+      </label>
+
+      <input
+        id={`model-param-${name}`}
+        type="number"
+        min={min}
+        step={step}
+        value={String(modelParams[name] ?? defaultValue)}
+        onChange={(event) =>
+          updateNumberParameter(
+            name,
+            event.target.value,
+            defaultValue,
+          )
+        }
+        disabled={isTraining}
+        className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm sm:max-w-xs"
+      />
+    </div>
+  );
 
   return (
     <section>
@@ -229,13 +337,11 @@ const Modeling = ({
             <select
               id="modeling-algorithm"
               value={modelType}
-              onChange={(event) => {
-                setModelType(
+              onChange={(event) =>
+                handleModelChange(
                   event.target.value as ModelingModelType,
-                );
-                setIsCompleted(false);
-                setError(null);
-              }}
+                )
+              }
               disabled={isTraining}
               className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm sm:max-w-md"
             >
@@ -245,6 +351,216 @@ const Modeling = ({
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Parametry modelu */}
+
+          <div className="rounded-lg border p-5">
+            <h3 className="text-base font-semibold text-gray-900">
+              Parametry modelu
+            </h3>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Ustaw parametry wykorzystywane podczas trenowania
+              wybranego algorytmu.
+            </p>
+
+            <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {/* Linear Regression */}
+
+              {modelType === "linear_regression" && (
+                <label className="flex items-center gap-3 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    checked={modelParams.fit_intercept === true}
+                    onChange={(event) =>
+                      updateBooleanParameter(
+                        "fit_intercept",
+                        event.target.checked,
+                      )
+                    }
+                    disabled={isTraining}
+                    className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                  />
+                  Dopasuj wyraz wolny (fit_intercept)
+                </label>
+              )}
+
+              {/* Ridge */}
+
+              {modelType === "ridge" && (
+                <>
+                  {renderNumberInput(
+                    "Współczynnik regularyzacji (alpha)",
+                    "alpha",
+                    1.0,
+                    0.0001,
+                    0.1,
+                  )}
+
+                  <label className="flex items-center gap-3 text-sm text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={modelParams.fit_intercept === true}
+                      onChange={(event) =>
+                        updateBooleanParameter(
+                          "fit_intercept",
+                          event.target.checked,
+                        )
+                      }
+                      disabled={isTraining}
+                      className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                    />
+                    Dopasuj wyraz wolny (fit_intercept)
+                  </label>
+                </>
+              )}
+
+              {/* Lasso */}
+
+              {modelType === "lasso" && (
+                <>
+                  {renderNumberInput(
+                    "Współczynnik regularyzacji (alpha)",
+                    "alpha",
+                    0.1,
+                    0.0001,
+                    0.1,
+                  )}
+
+                  {renderNumberInput(
+                    "Maksymalna liczba iteracji",
+                    "max_iter",
+                    10000,
+                    1,
+                  )}
+
+                  <label className="flex items-center gap-3 text-sm text-gray-700">
+                    <input
+                      type="checkbox"
+                      checked={modelParams.fit_intercept === true}
+                      onChange={(event) =>
+                        updateBooleanParameter(
+                          "fit_intercept",
+                          event.target.checked,
+                        )
+                      }
+                      disabled={isTraining}
+                      className="h-4 w-4 rounded border-gray-300 text-blue-600"
+                    />
+                    Dopasuj wyraz wolny (fit_intercept)
+                  </label>
+                </>
+              )}
+
+              {/* Logistic Regression */}
+
+              {modelType === "logistic_regression" && (
+                <>
+                  {renderNumberInput(
+                    "Siła regularyzacji (C)",
+                    "C",
+                    1.0,
+                    0.0001,
+                    0.1,
+                  )}
+
+                  {renderNumberInput(
+                    "Maksymalna liczba iteracji",
+                    "max_iter",
+                    2000,
+                    1,
+                  )}
+                </>
+              )}
+
+              {/* Random Forest */}
+
+              {modelType === "random_forest" && (
+                <>
+                  {renderNumberInput(
+                    "Liczba drzew (n_estimators)",
+                    "n_estimators",
+                    200,
+                    1,
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="model-param-max-depth"
+                      className="block text-sm font-medium text-gray-700"
+                    >
+                      Maksymalna głębokość drzewa (max_depth)
+                    </label>
+
+                    <select
+                      id="model-param-max-depth"
+                      value={
+                        modelParams.max_depth === null
+                          ? ""
+                          : String(modelParams.max_depth)
+                      }
+                      onChange={(event) => {
+                        setModelParams((previous) => ({
+                          ...previous,
+                          max_depth:
+                            event.target.value === ""
+                              ? null
+                              : Number(event.target.value),
+                        }));
+
+                        setIsCompleted(false);
+                        setError(null);
+                      }}
+                      disabled={isTraining}
+                      className="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm sm:max-w-xs"
+                    >
+                      <option value="">Bez ograniczenia</option>
+                      <option value="3">3</option>
+                      <option value="5">5</option>
+                      <option value="10">10</option>
+                      <option value="20">20</option>
+                      <option value="30">30</option>
+                    </select>
+                  </div>
+
+                  {renderNumberInput(
+                    "Minimalna liczba próbek do podziału (min_samples_split)",
+                    "min_samples_split",
+                    2,
+                    2,
+                  )}
+                </>
+              )}
+
+              {/* XGBoost */}
+
+              {modelType === "xgboost" && (
+                <>
+                  {renderNumberInput(
+                    "Liczba drzew (n_estimators)",
+                    "n_estimators",
+                    300,
+                    1,
+                  )}
+
+                  {renderNumberInput(
+                    "Maksymalna głębokość drzewa (max_depth)",
+                    "max_depth",
+                    6,
+                    1,
+                  )}
+
+                  {renderNumberInput(
+                    "Współczynnik uczenia (learning_rate)",
+                    "learning_rate",
+                    0.05,
+                    0.0001,
+                    0.01,
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* Wykluczanie kolumn */}
@@ -295,9 +611,11 @@ const Modeling = ({
 
             <p className="mt-2 text-sm text-gray-500">
               Wykluczono: {excludedFeatures.length} z{" "}
-              {columns.filter(
-                (column) => column.name !== targetColumn,
-              ).length}{" "}
+              {
+                columns.filter(
+                  (column) => column.name !== targetColumn,
+                ).length
+              }{" "}
               kolumn.
             </p>
           </div>

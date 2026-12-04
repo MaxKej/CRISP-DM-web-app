@@ -154,9 +154,16 @@ class ModelingSerializer(serializers.Serializer):
         allow_empty=True,
     )
 
+    model_params = serializers.DictField(
+        child=serializers.JSONField(),
+        required=False,
+        default=dict,
+    )
+
     def validate(self, attrs):
         task_type = attrs["task_type"]
         model_type = attrs["model_type"]
+        params = attrs["model_params"]
 
         regression_models = {
             "linear_regression",
@@ -185,6 +192,106 @@ class ModelingSerializer(serializers.Serializer):
         ):
             raise serializers.ValidationError({
                 "model_type": "Wybrany algorytm nie obsługuje klasyfikacji."
+            })
+
+        # Dozwolone parametry dla poszczególnych algorytmów.
+        parameter_schemas = {
+            "linear_regression": {
+                "fit_intercept": "bool",
+            },
+            "ridge": {
+                "alpha": "positive_float",
+                "fit_intercept": "bool",
+            },
+            "lasso": {
+                "alpha": "positive_float",
+                "fit_intercept": "bool",
+                "max_iter": "positive_int",
+            },
+            "logistic_regression": {
+                "C": "positive_float",
+                "max_iter": "positive_int",
+            },
+            "random_forest": {
+                "n_estimators": "positive_int",
+                "max_depth": "nullable_positive_int",
+                "min_samples_split": "min_two_int",
+            },
+            "xgboost": {
+                "n_estimators": "positive_int",
+                "max_depth": "positive_int",
+                "learning_rate": "learning_rate",
+            },
+        }
+
+        schema = parameter_schemas[model_type]
+
+        # Sprawdzenie, czy przesłano tylko obsługiwane parametry.
+        unknown_params = set(params) - set(schema)
+
+        if unknown_params:
+            raise serializers.ValidationError({
+                "model_params": (
+                    "Nieobsługiwane parametry: "
+                    + ", ".join(sorted(unknown_params))
+                )
+            })
+
+        errors = {}
+
+        for name, value in params.items():
+            parameter_type = schema[name]
+
+            if parameter_type == "bool":
+                valid = isinstance(value, bool)
+
+            elif parameter_type == "positive_float":
+                valid = (
+                    isinstance(value, (int, float))
+                    and not isinstance(value, bool)
+                    and value > 0
+                )
+
+            elif parameter_type == "positive_int":
+                valid = (
+                    isinstance(value, int)
+                    and not isinstance(value, bool)
+                    and 1 <= value <= 100000
+                )
+
+            elif parameter_type == "nullable_positive_int":
+                valid = (
+                    value is None
+                    or (
+                        isinstance(value, int)
+                        and not isinstance(value, bool)
+                        and 1 <= value <= 100
+                    )
+                )
+
+            elif parameter_type == "min_two_int":
+                valid = (
+                    isinstance(value, int)
+                    and not isinstance(value, bool)
+                    and 2 <= value <= 100000
+                )
+
+            elif parameter_type == "learning_rate":
+                valid = (
+                    isinstance(value, (int, float))
+                    and not isinstance(value, bool)
+                    and 0 < value <= 1
+                )
+
+            else:
+                valid = False
+
+            if not valid:
+                errors[name] = "Podana wartość parametru jest nieprawidłowa."
+
+        if errors:
+            raise serializers.ValidationError({
+                "model_params": errors,
             })
 
         return attrs

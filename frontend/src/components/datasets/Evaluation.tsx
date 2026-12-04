@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from "react";
-
+import axios from "axios";
 import {
   Bar,
   BarChart,
@@ -14,6 +14,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
+import { downloadDatasetReport } from "../../api/datasets";
 
 // ============================================================
 // TYPES
@@ -30,6 +32,7 @@ interface ModelingRun {
 
 interface EvaluationProps {
   runs: ModelingRun[];
+  datasetId: number;
 }
 
 interface ChartPoint {
@@ -55,7 +58,6 @@ interface Metric {
 // CONSTANTS
 // ============================================================
 
-// Każdy punkt to osobny element SVG, więc ograniczamy ich liczbę.
 const MAX_SCATTER_POINTS = 1000;
 const MAX_LINE_POINTS = 500;
 
@@ -116,8 +118,6 @@ const formatNumber = (
   return number.toFixed(4);
 };
 
-// Zamienia dane na liczby (także zapisane jako tekst)
-// i pomija niekompletne punkty.
 const getNumericData = (
   value: unknown,
   keys: string[],
@@ -145,8 +145,6 @@ const getNumericData = (
   });
 };
 
-// Równomierne próbkowanie, które zachowuje pierwszy i ostatni
-// punkt oraz wartości skrajne wskazanych kolumn.
 const downsample = (
   data: NumericPoint[],
   limit: number,
@@ -187,12 +185,10 @@ const createFormatter = (
   step: number,
   maxAbs: number,
 ): ((value: number) => string) => {
-  // Bardzo małe wartości: notacja naukowa.
   if (maxAbs > 0 && maxAbs < 1e-4) {
     return (value) => (value === 0 ? "0" : value.toExponential(1));
   }
 
-  // Duże wartości: zapis skrócony, np. "tys." i "mln".
   if (maxAbs >= 1e5) {
     const digits =
       Math.floor(Math.log10(maxAbs)) -
@@ -207,7 +203,6 @@ const createFormatter = (
     return (value) => formatter.format(value);
   }
 
-  // Liczba miejsc po przecinku wynika z odstępu między znacznikami.
   let decimals = 0;
 
   while (decimals < 10) {
@@ -227,8 +222,6 @@ const createFormatter = (
   return (value) => formatter.format(value);
 };
 
-// Tworzy oś z "okrągłymi" granicami i znacznikami.
-// Pętla zamiast Math.min(...values) działa także dla dużych tablic.
 const getAxisScale = (
   data: NumericPoint[],
   keys: string[],
@@ -268,7 +261,6 @@ const getAxisScale = (
   const end = Math.ceil(max / step) * step;
   const count = Math.round((end - start) / step);
 
-  // toPrecision usuwa błędy typu 0.30000000000000004.
   const ticks = Array.from({ length: count + 1 }, (_, index) =>
     Number((start + index * step).toPrecision(12)),
   );
@@ -284,7 +276,6 @@ const getAxisScale = (
     ...ticks.map((tick) => format(tick).length),
   );
 
-  // Miejsce na liczby oraz pionowy opis osi.
   const width = Math.max(60, longestLabel * 8 + 32);
 
   return { domain, ticks, format, width };
@@ -293,7 +284,6 @@ const getAxisScale = (
 const formatTooltipValue = <T,>(value: T) =>
   typeof value === "number" ? value.toFixed(4) : value;
 
-// Lekki punkt wykresu: tylko niezbędne atrybuty SVG.
 const renderDot = (props: unknown) => {
   const { cx, cy, fill, fillOpacity } = props as {
     cx?: number;
@@ -353,7 +343,13 @@ interface RegressionChartsProps {
   residuals: unknown;
 }
 
-const SampleInfo = ({ shown, total }: { shown: number; total: number }) =>
+const SampleInfo = ({
+  shown,
+  total,
+}: {
+  shown: number;
+  total: number;
+}) =>
   shown < total ? (
     <p className="mt-2 text-xs text-gray-500">
       Wyświetlono próbkę {shown.toLocaleString("pl-PL")} z{" "}
@@ -361,7 +357,6 @@ const SampleInfo = ({ shown, total }: { shown: number; total: number }) =>
     </p>
   ) : null;
 
-// memo: wykresy nie renderują się ponownie, gdy dane się nie zmieniły.
 const RegressionCharts = memo(function RegressionCharts({
   actualVsPredicted,
   residuals,
@@ -373,7 +368,6 @@ const RegressionCharts = memo(function RegressionCharts({
     return {
       total: data.length,
       points: downsample(data, MAX_SCATTER_POINTS, keys),
-      // Wspólna skala dla obu osi.
       scale: getAxisScale(data, keys),
     };
   }, [actualVsPredicted]);
@@ -392,8 +386,6 @@ const RegressionCharts = memo(function RegressionCharts({
 
   return (
     <>
-      {/* Actual vs Predicted */}
-
       <div className="mt-8 rounded-lg border bg-white p-5">
         <h3 className="font-semibold text-gray-900">
           Wartości rzeczywiste i przewidywane
@@ -504,8 +496,6 @@ const RegressionCharts = memo(function RegressionCharts({
         </div>
       </div>
 
-      {/* Residuals */}
-
       <div className="mt-6 rounded-lg border bg-white p-5">
         <h3 className="font-semibold text-gray-900">
           Wykres reszt
@@ -613,7 +603,10 @@ const RegressionCharts = memo(function RegressionCharts({
 // COMPONENT
 // ============================================================
 
-const Evaluation = ({ runs }: EvaluationProps) => {
+const Evaluation = ({
+  runs,
+  datasetId,
+}: EvaluationProps) => {
   const latestRunId =
     runs.length > 0 ? runs[runs.length - 1].id : null;
 
@@ -621,8 +614,9 @@ const Evaluation = ({ runs }: EvaluationProps) => {
     latestRunId,
   );
 
-  // Zmiana wyboru tylko po pojawieniu się nowego przebiegu,
-  // a nie przy każdej nowej referencji tablicy runs.
+  const [isDownloadingReport, setIsDownloadingReport] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+
   useEffect(() => {
     setSelectedRunId(latestRunId);
   }, [latestRunId]);
@@ -631,7 +625,6 @@ const Evaluation = ({ runs }: EvaluationProps) => {
     runs.find((run) => run.id === selectedRunId) ??
     runs[runs.length - 1];
 
-  // Hooki muszą być wywołane przed wcześniejszym returnem.
   const rawCharts = selectedRun?.result.charts;
 
   const rocData = useMemo(
@@ -659,7 +652,69 @@ const Evaluation = ({ runs }: EvaluationProps) => {
     [rawCharts],
   );
 
-  // Brak wytrenowanych modeli
+  // ============================================================
+  // REPORT DOWNLOAD
+  // ============================================================
+
+  const handleDownloadReport = async () => {
+    if (!selectedRun || isDownloadingReport) {
+      return;
+    }
+
+    setIsDownloadingReport(true);
+    setReportError(null);
+
+    try {
+      const blob = await downloadDatasetReport(
+        datasetId,
+        selectedRun.result,
+      );
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `raport_crisp_dm_${datasetId}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+    } catch (error: unknown) {
+  if (axios.isAxiosError(error)) {
+    const responseData = error.response?.data;
+
+    let errorMessage: string;
+
+    if (responseData instanceof Blob) {
+      errorMessage = await responseData.text();
+    } else {
+      errorMessage = JSON.stringify(responseData);
+    }
+
+    console.error("Błąd generowania raportu:", {
+      status: error.response?.status,
+      response: errorMessage,
+    });
+  } else {
+    console.error("Błąd pobierania raportu:", error);
+  }
+
+  setReportError(
+    "Nie udało się wygenerować raportu PDF. Sprawdź szczegóły błędu w konsoli.",
+  );
+} finally {
+  setIsDownloadingReport(false);
+}
+  };
+
+  // ============================================================
+  // NO MODELS
+  // ============================================================
+
   if (!selectedRun) {
     return (
       <section>
@@ -812,6 +867,45 @@ const Evaluation = ({ runs }: EvaluationProps) => {
       </div>
 
       {/* ================================================== */}
+      {/* REPORT DOWNLOAD */}
+      {/* ================================================== */}
+
+      <div className="mt-6 rounded-lg border bg-white p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="font-semibold text-gray-900">
+              Raport z modelowania
+            </h3>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Pobierz raport PDF zawierający konfigurację modelu,
+              wyniki oceny i wykresy.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleDownloadReport()}
+            disabled={isDownloadingReport}
+            className="inline-flex shrink-0 items-center justify-center rounded-md bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isDownloadingReport
+              ? "Generowanie raportu..."
+              : "Pobierz raport PDF"}
+          </button>
+        </div>
+
+        {reportError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          >
+            {reportError}
+          </div>
+        )}
+      </div>
+
+      {/* ================================================== */}
       {/* METRICS */}
       {/* ================================================== */}
 
@@ -862,8 +956,6 @@ const Evaluation = ({ runs }: EvaluationProps) => {
 
       {!isRegression && (
         <>
-          {/* Confusion Matrix */}
-
           <div className="mt-8 rounded-lg border bg-white p-5">
             <h3 className="font-semibold text-gray-900">
               Macierz pomyłek
@@ -934,8 +1026,6 @@ const Evaluation = ({ runs }: EvaluationProps) => {
               </p>
             )}
           </div>
-
-          {/* ROC Curve */}
 
           <div className="mt-6 rounded-lg border bg-white p-5">
             <h3 className="font-semibold text-gray-900">

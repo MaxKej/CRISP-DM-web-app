@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -19,6 +18,9 @@ import {
   getDatasetColumnTypes,
   getDatasetTarget,
   updateDatasetTarget,
+  getDatasetPipelineHistory,
+  undoDatasetPipeline,
+  resetDatasetPipeline,
 } from "../../api/datasets";
 
 import type {
@@ -27,6 +29,7 @@ import type {
   SemanticType,
   ModelingTaskType,
   ModelingModelType,
+  PipelineOperation,
 } from "../../api/datasets";
 
 type Stage =
@@ -62,6 +65,14 @@ const DatasetPage = () => {
 
   const [modelingRuns, setModelingRuns] = useState<ModelingRun[]>([]);
 
+  const [pipelineOperations, setPipelineOperations] = useState<
+    PipelineOperation[]
+  >([]);
+  const [isPipelineHistoryLoading, setIsPipelineHistoryLoading] =
+    useState(false);
+  const [isPipelineActionRunning, setIsPipelineActionRunning] =
+    useState(false);
+
   const [activeStage, setActiveStage] =
     useState<Stage>("understanding");
 
@@ -82,6 +93,8 @@ const DatasetPage = () => {
       setTypeOverrides({});
       setTargetColumn("");
       setModelingRuns([]);
+      setPipelineOperations([]);
+      setIsPipelineHistoryLoading(false);
 
       const id = Number(datasetId);
 
@@ -127,6 +140,27 @@ const DatasetPage = () => {
         setPreview(previewData);
         setTypeOverrides(overrides);
         setTargetColumn(savedTarget.target_column ?? "");
+
+        try {
+          setIsPipelineHistoryLoading(true);
+          const history = await getDatasetPipelineHistory(id);
+          if (!cancelled) {
+            setPipelineOperations(history.operations ?? []);
+          }
+        } catch (historyError) {
+          console.error(historyError);
+          if (!cancelled) {
+            setPipelineOperations([]);
+            showNotification(
+              "Nie udało się pobrać historii przygotowania danych.",
+              "error",
+            );
+          }
+        } finally {
+          if (!cancelled) {
+            setIsPipelineHistoryLoading(false);
+          }
+        }
       } catch {
         if (!cancelled) {
           setDataError(
@@ -152,37 +186,88 @@ const DatasetPage = () => {
     };
   }, [datasetId, showNotification]);
 
-  // Odświeżenie danych po zapisaniu operacji Data Preparation.
+  // Odświeżenie danych i historii po zmianie zbioru w Data Preparation.
+  const refreshAfterPreparationChange = async () => {
+    const id = Number(datasetId);
+
+    const [profileData, previewData, history] = await Promise.all([
+      getDatasetProfile(id),
+      getDatasetPreview(id),
+      getDatasetPipelineHistory(id),
+    ]);
+
+    const updatedProfile: DatasetProfile = {
+      ...profileData,
+      columns: profileData.columns.map((column) => ({
+        ...column,
+        semantic_type:
+          typeOverrides[column.name] ?? column.semantic_type,
+      })),
+    };
+
+    setProfile(updatedProfile);
+    setPreview(previewData);
+    setPipelineOperations(history.operations ?? []);
+    setChartsVersion((previous) => previous + 1);
+  };
+
   const handlePreparationSaved = async () => {
     try {
-      const id = Number(datasetId);
-
-      const [profileData, previewData] = await Promise.all([
-        getDatasetProfile(id),
-        getDatasetPreview(id),
-      ]);
-
-      const updatedProfile: DatasetProfile = {
-        ...profileData,
-        columns: profileData.columns.map((column) => ({
-          ...column,
-          semantic_type:
-            typeOverrides[column.name] ?? column.semantic_type,
-        })),
-      };
-
-      setProfile(updatedProfile);
-      setPreview(previewData);
-
-      // Wymusza ponowne zamontowanie wykresów po powrocie
-      // do zakładki Data Understanding.
-      setChartsVersion((previous) => previous + 1);
+      await refreshAfterPreparationChange();
     } catch (error) {
       console.error(error);
       showNotification(
         "Operacja została zapisana, ale nie udało się odświeżyć danych.",
         "error",
       );
+    }
+  };
+
+  const handleUndoPreparation = async () => {
+    if (isPipelineActionRunning || pipelineOperations.length === 0) {
+      return;
+    }
+
+    setIsPipelineActionRunning(true);
+
+    try {
+      await undoDatasetPipeline(Number(datasetId));
+      await refreshAfterPreparationChange();
+      setModelingRuns([]);
+      showNotification("Ostatnia operacja została cofnięta.", "success");
+    } catch (error) {
+      console.error(error);
+      showNotification("Nie udało się cofnąć ostatniej operacji.", "error");
+    } finally {
+      setIsPipelineActionRunning(false);
+    }
+  };
+
+  const handleResetPreparation = async () => {
+    if (isPipelineActionRunning) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Czy na pewno przywrócić oryginalny zbiór danych? Wszystkie operacje przygotowania zostaną usunięte z historii.",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setIsPipelineActionRunning(true);
+
+    try {
+      await resetDatasetPipeline(Number(datasetId));
+      await refreshAfterPreparationChange();
+      setModelingRuns([]);
+      showNotification("Przywrócono oryginalny zbiór danych.", "success");
+    } catch (error) {
+      console.error(error);
+      showNotification("Nie udało się zresetować przygotowania danych.", "error");
+    } finally {
+      setIsPipelineActionRunning(false);
     }
   };
 
@@ -704,10 +789,101 @@ const DatasetPage = () => {
 
             {/* Data Preparation */}
             {activeStage === "preparation" && (
+              <section>
+                <div className="mb-6 rounded-lg border bg-gray-50 p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <h2 className="text-lg font-semibold text-gray-900">
+                        Historia przygotowania danych
+                      </h2>
+                      <p className="mt-1 text-sm text-gray-500">
+                        Zapisane operacje: {pipelineOperations.length}. Możesz cofać je
+                        pojedynczo lub przywrócić oryginalny zbiór.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleUndoPreparation()}
+                        disabled={
+                          isPipelineActionRunning ||
+                          isPipelineHistoryLoading ||
+                          pipelineOperations.length === 0
+                        }
+                        className="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {isPipelineActionRunning ? "Przetwarzanie..." : "Cofnij ostatnią operację"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleResetPreparation()}
+                        disabled={isPipelineActionRunning}
+                        className="rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Zacznij od początku
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 border-t pt-4">
+                    <h3 className="text-sm font-semibold text-gray-700">
+                      Wykonane operacje
+                    </h3>
+
+                    {isPipelineHistoryLoading ? (
+                      <p className="mt-2 text-sm text-gray-500">Ładowanie historii...</p>
+                    ) : pipelineOperations.length === 0 ? (
+                      <p className="mt-2 text-sm text-gray-500">
+                        Brak zapisanych operacji. Zbiór danych jest w stanie początkowym.
+                      </p>
+                    ) : (
+                      <ol className="mt-3 space-y-2">
+                        {pipelineOperations.map((operation, index) => {
+                          const operationName = String(
+                            operation.summary.operation ??
+                            operation.summary.type ??
+                            "Operacja przygotowania",
+                          );
+
+                          const labels: Record<string, string> = {
+                            remove_columns: "Usunięcie kolumn",
+                            remove_empty_rows: "Usunięcie pustych wierszy",
+                            remove_duplicates: "Usunięcie duplikatów",
+                            remove_outliers: "Usunięcie wartości odstających",
+                            fill_missing_values: "Uzupełnienie brakujących wartości",
+                            create_synthetic_column: "Utworzenie zmiennej syntetycznej",
+                          };
+
+                          return (
+                            <li
+                              key={operation.id}
+                              className="flex flex-col gap-1 rounded-md border bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+                            >
+                              <span className="text-sm text-gray-800">
+                                <span className="mr-2 font-semibold text-gray-500">
+                                  {index + 1}.
+                                </span>
+                                {labels[operationName] ?? operationName}
+                              </span>
+                              <span className="text-xs text-gray-500">
+                                {new Date(operation.created_at).toLocaleString("pl-PL")}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                </div>
+
               <DataPreparation
+                key={`preparation-${datasetId}-${chartsVersion}`}
                 datasetId={Number(datasetId)}
                 onDataSaved={handlePreparationSaved}
               />
+              </section>
             )}
 
             {/* Modeling */}
@@ -722,7 +898,10 @@ const DatasetPage = () => {
 
             {/* Evaluation */}
             {activeStage === "evaluation" && (
-              <Evaluation runs={modelingRuns} />
+              <Evaluation
+                runs={modelingRuns}
+                datasetId={Number(datasetId)}
+              />
             )}
           </div>
         </div>

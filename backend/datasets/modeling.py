@@ -285,3 +285,126 @@ def convert_to_list(values) -> list:
     """Konwertuje wartości NumPy na zwykłą listę Pythona."""
 
     return np.asarray(values).tolist()
+
+
+def prepare_model_summary(
+    pipeline,
+    task_type: str,
+    model_type: str,
+    model_parameters: dict,
+    prepared_data: dict,
+    train_rows: int,
+    test_rows: int,
+    scale_numeric: bool,
+) -> dict:
+    """Przygotowuje podsumowanie wytrenowanego modelu."""
+
+    model = pipeline.named_steps["model"]
+    preprocessor = pipeline.named_steps["preprocessor"]
+
+    feature_names = [
+        str(name)
+        for name in preprocessor.get_feature_names_out()
+    ]
+
+    model_info = {
+        "class_name": type(model).__name__,
+        "number_of_features": len(feature_names),
+    }
+
+    # Współczynniki i wyraz wolny modeli liniowych.
+    if hasattr(model, "coef_"):
+        model_info["coefficients"] = np.asarray(
+            model.coef_
+        ).tolist()
+
+        model_info["coefficient_features"] = feature_names
+
+        model_info["intercept"] = np.asarray(
+            model.intercept_
+        ).tolist()
+
+    # Liczba iteracji, np. dla Logistic Regression.
+    if hasattr(model, "n_iter_"):
+        model_info["iterations"] = np.asarray(
+            model.n_iter_
+        ).tolist()
+
+    # Informacje o drzewach Random Forest.
+    if hasattr(model, "estimators_"):
+        tree_depths = [
+            estimator.tree_.max_depth
+            for estimator in model.estimators_
+        ]
+
+        model_info["tree_count"] = len(tree_depths)
+        model_info["tree_depth_min"] = int(min(tree_depths))
+        model_info["tree_depth_max"] = int(max(tree_depths))
+        model_info["tree_depth_mean"] = float(
+            np.mean(tree_depths)
+        )
+
+        model_info["total_nodes"] = int(
+            sum(
+                estimator.tree_.node_count
+                for estimator in model.estimators_
+            )
+        )
+
+    # Informacje o XGBoost.
+    if hasattr(model, "get_booster"):
+        booster = model.get_booster()
+
+        model_info["tree_count"] = len(
+            booster.get_dump()
+        )
+
+    return {
+        "task_type": task_type,
+        "model_type": model_type,
+        "model_class": model_info["class_name"],
+
+        "model_parameters": model_parameters,
+        "model_info": model_info,
+
+        "dataset": {
+            "rows": len(prepared_data["X"]),
+            "train_rows": train_rows,
+            "test_rows": test_rows,
+            "input_features": len(
+                prepared_data["used_features"]
+            ),
+            "encoded_features": len(feature_names),
+            "numeric_features": len(
+                prepared_data["numeric_features"]
+            ),
+            "categorical_features": len(
+                prepared_data["categorical_features"]
+            ),
+            "removed_target_rows": prepared_data[
+                "removed_target_rows"
+            ],
+            "removed_empty_columns": prepared_data[
+                "removed_empty_columns"
+            ],
+        },
+
+        "preprocessing": {
+            "numeric": (
+                "StandardScaler"
+                if scale_numeric
+                and prepared_data["numeric_features"]
+                else "Brak skalowania"
+            ),
+            "categorical": (
+                "OneHotEncoder"
+                if prepared_data["categorical_features"]
+                else "Brak kodowania"
+            ),
+        },
+
+        "training": {
+            "test_size": TEST_SIZE,
+            "random_state": RANDOM_STATE,
+        },
+    }

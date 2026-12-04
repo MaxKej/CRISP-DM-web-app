@@ -1,4 +1,5 @@
 import json
+from django.http import HttpResponse
 
 from rest_framework import generics, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -8,6 +9,7 @@ from rest_framework.views import APIView
 
 from .models import Dataset, DatasetColumnType
 from .charts import create_chart
+
 from .serializers import (
     DatasetSerializer,
     DatasetColumnTypeSerializer,
@@ -19,25 +21,34 @@ from .serializers import (
     TargetColumnSerializer,
     ModelingSerializer,
 )
+
 from .profiling import (
-    load_dataset,
     load_prepared_dataset,
     profile_dataset,
     get_correlation_matrix,
     get_target_correlations,
 )
+
 from .preparation import (
     remove_columns,
     remove_empty_rows,
     remove_duplicate_rows,
     remove_outliers,
     fill_missing_values,
-    save_prepared_dataset,
     create_synthetic_column,
+)
+
+from .pipeline import (
+    save_pipeline_operation,
+    get_pipeline_history,
+    undo_last_pipeline_operation,
+    reset_pipeline,
 )
 
 from .regression import train_regression_model
 from .classification import train_classification_model
+
+from .reporting import generate_model_report
 
 class DatasetListCreateView(generics.ListCreateAPIView):
     serializer_class = DatasetSerializer
@@ -78,11 +89,15 @@ class DatasetDetailView(generics.RetrieveDestroyAPIView):
 
     def perform_destroy(self, instance: Dataset):
         file = instance.file
+        prepared_file = instance.prepared_file
 
         instance.delete()
 
         if file:
             file.delete(save=False)
+
+        if prepared_file:
+            prepared_file.delete(save=False)
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -145,6 +160,7 @@ class ChartView(generics.RetrieveAPIView):
 
         return Response(chart)
 
+
 class DatasetPreviewView(generics.RetrieveAPIView):
     serializer_class = DatasetSerializer
 
@@ -178,6 +194,7 @@ class DatasetPreviewView(generics.RetrieveAPIView):
             "rows": rows,
             "preview_rows": len(rows),
         })
+
 
 class DatasetColumnTypeListView(generics.ListAPIView):
     serializer_class = DatasetColumnTypeSerializer
@@ -221,7 +238,9 @@ class DatasetColumnTypeDetailView(generics.GenericAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        if serializer.validated_data.get("column_name", column_name) != column_name:
+        if serializer.validated_data.get(
+            "column_name", column_name
+        ) != column_name:
             raise ValidationError(
                 {"column_name": "Nazwa kolumny nie może być zmieniana."}
             )
@@ -250,6 +269,7 @@ class DatasetRowPreparationView(APIView):
 
         serializer = RemoveRowsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         save = serializer.validated_data["save"]
 
         try:
@@ -258,19 +278,10 @@ class DatasetRowPreparationView(APIView):
             result, summary = self.operation(dataframe)
 
             if save:
-                save_prepared_dataset(dataset, result)
-
-                operations = dataset.preparation_state.get(
-                    "operations", []
-                )
-                operations.append(summary)
-
-                dataset.preparation_state = {
-                    **dataset.preparation_state,
-                    "operations": operations,
-                }
-                dataset.save(
-                    update_fields=["preparation_state", "updated_at"]
+                save_pipeline_operation(
+                    dataset=dataset,
+                    dataframe=result,
+                    summary=summary,
                 )
 
         except (ValueError, OSError) as exc:
@@ -326,23 +337,18 @@ class DatasetRemoveColumnsView(APIView):
 
         try:
             dataframe = load_prepared_dataset(dataset)
+
             result, summary = remove_columns(
                 dataframe,
                 serializer.validated_data["columns"],
             )
 
             if save:
-                save_prepared_dataset(dataset, result)
-
-                operations = dataset.preparation_state.get(
-                    "operations", []
+                save_pipeline_operation(
+                    dataset=dataset,
+                    dataframe=result,
+                    summary=summary,
                 )
-                operations.append(summary)
-
-                dataset.preparation_state = {
-                    "operations": operations,
-                }
-                dataset.save(update_fields=["preparation_state", "updated_at"])
 
         except (ValueError, OSError) as exc:
             raise ValidationError(str(exc)) from exc
@@ -363,6 +369,7 @@ class DatasetRemoveColumnsView(APIView):
             "preview_rows": len(preview),
             "summary": summary,
         })
+
 
 class DatasetRemoveOutliersView(APIView):
     def post(self, request, pk):
@@ -389,20 +396,10 @@ class DatasetRemoveOutliersView(APIView):
             )
 
             if data["save"]:
-                save_prepared_dataset(dataset, result)
-
-                operations = dataset.preparation_state.get(
-                    "operations", []
-                )
-                operations.append(summary)
-
-                dataset.preparation_state = {
-                    **dataset.preparation_state,
-                    "operations": operations,
-                }
-
-                dataset.save(
-                    update_fields=["preparation_state", "updated_at"]
+                save_pipeline_operation(
+                    dataset=dataset,
+                    dataframe=result,
+                    summary=summary,
                 )
 
         except (ValueError, OSError) as exc:
@@ -426,11 +423,12 @@ class DatasetRemoveOutliersView(APIView):
         })
 
 
-
 class DatasetFillMissingValuesView(APIView):
     def post(self, request, pk):
         dataset = generics.get_object_or_404(
-            Dataset.objects.filter(project__owner=request.user),
+            Dataset.objects.filter(
+                project__owner=request.user
+            ),
             pk=pk,
         )
 
@@ -445,19 +443,10 @@ class DatasetFillMissingValuesView(APIView):
             result, summary = fill_missing_values(dataframe, methods)
 
             if save:
-                save_prepared_dataset(dataset, result)
-
-                operations = dataset.preparation_state.get(
-                    "operations", []
-                )
-                operations.append(summary)
-
-                dataset.preparation_state = {
-                    **dataset.preparation_state,
-                    "operations": operations,
-                }
-                dataset.save(
-                    update_fields=["preparation_state", "updated_at"]
+                save_pipeline_operation(
+                    dataset=dataset,
+                    dataframe=result,
+                    summary=summary,
                 )
 
         except (ValueError, OSError) as exc:
@@ -484,12 +473,15 @@ class DatasetFillMissingValuesView(APIView):
 class DatasetCreateSyntheticColumnView(APIView):
     def post(self, request, pk):
         dataset = generics.get_object_or_404(
-            Dataset.objects.filter(project__owner=request.user),
+            Dataset.objects.filter(
+                project__owner=request.user
+            ),
             pk=pk,
         )
 
         serializer = CreateSyntheticColumnSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         data = serializer.validated_data
         save = data["save"]
 
@@ -505,19 +497,10 @@ class DatasetCreateSyntheticColumnView(APIView):
             )
 
             if save:
-                save_prepared_dataset(dataset, result)
-
-                operations = dataset.preparation_state.get(
-                    "operations", []
-                )
-                operations.append(summary)
-
-                dataset.preparation_state = {
-                    **dataset.preparation_state,
-                    "operations": operations,
-                }
-                dataset.save(
-                    update_fields=["preparation_state", "updated_at"]
+                save_pipeline_operation(
+                    dataset=dataset,
+                    dataframe=result,
+                    summary=summary,
                 )
 
         except (ValueError, OSError) as exc:
@@ -625,7 +608,6 @@ class DatasetModelingView(APIView):
             pk=pk,
         )
 
-        # Sprawdzenie, czy wybrano zmienną docelową.
         if not dataset.target_column:
             raise ValidationError({
                 "target_column": (
@@ -640,24 +622,23 @@ class DatasetModelingView(APIView):
         data = serializer.validated_data
 
         try:
-            # Pobranie danych po etapie Data Preparation.
             dataframe = load_prepared_dataset(dataset)
 
-            # Uruchomienie odpowiedniego rodzaju modelowania.
             if data["task_type"] == "regression":
                 result = train_regression_model(
                     dataframe=dataframe,
                     target_column=dataset.target_column,
                     model_type=data["model_type"],
                     excluded_features=data["excluded_features"],
+                    model_params=data.get("model_params", {}),
                 )
-
             else:
                 result = train_classification_model(
                     dataframe=dataframe,
                     target_column=dataset.target_column,
                     model_type=data["model_type"],
                     excluded_features=data["excluded_features"],
+                    model_params=data.get("model_params", {}),
                 )
 
         except (ValueError, OSError) as exc:
@@ -668,3 +649,140 @@ class DatasetModelingView(APIView):
             "dataset_name": dataset.name,
             **result,
         })
+
+
+class DatasetPipelineHistoryView(APIView):
+    """
+    Zwraca historię operacji Data Preparation.
+    """
+
+    def get(self, request, pk):
+        dataset = generics.get_object_or_404(
+            Dataset.objects.filter(
+                project__owner=request.user,
+            ),
+            pk=pk,
+        )
+
+        history = get_pipeline_history(dataset)
+
+        return Response({
+            "dataset_id": dataset.id,
+            "dataset_name": dataset.name,
+            "operations_count": len(history),
+            "operations": history,
+            "can_undo": len(history) > 0,
+        })
+
+
+class DatasetPipelineUndoView(APIView):
+    """
+    Cofa ostatnią zapisaną operację Data Preparation.
+    """
+
+    def post(self, request, pk):
+        dataset = generics.get_object_or_404(
+            Dataset.objects.filter(
+                project__owner=request.user,
+            ),
+            pk=pk,
+        )
+
+        try:
+            undone_operation = undo_last_pipeline_operation(dataset)
+        except (ValueError, OSError) as exc:
+            raise ValidationError(str(exc)) from exc
+
+        history = get_pipeline_history(dataset)
+
+        return Response({
+            "dataset_id": dataset.id,
+            "detail": "Ostatnia operacja została cofnięta.",
+            "undone_operation": undone_operation,
+            "operations": history,
+            "operations_count": len(history),
+            "can_undo": len(history) > 0,
+        })
+
+
+class DatasetPipelineResetView(APIView):
+    """
+    Przywraca oryginalny zbiór danych i czyści historię.
+    """
+
+    def post(self, request, pk):
+        dataset = generics.get_object_or_404(
+            Dataset.objects.filter(
+                project__owner=request.user,
+            ),
+            pk=pk,
+        )
+
+        try:
+            reset_pipeline(dataset)
+        except (ValueError, OSError) as exc:
+            raise ValidationError(str(exc)) from exc
+
+        return Response({
+            "dataset_id": dataset.id,
+            "detail": "Przywrócono oryginalny zbiór danych.",
+            "operations": [],
+            "operations_count": 0,
+            "can_undo": False,
+        })
+
+
+class DatasetReportView(APIView):
+    """
+    Generuje raport PDF z modelowania i ewaluacji.
+    """
+
+    def post(self, request, pk):
+        dataset = generics.get_object_or_404(
+            Dataset.objects.filter(
+                project__owner=request.user,
+            ),
+            pk=pk,
+        )
+
+        model_result = request.data.get("model_result")
+
+        if not isinstance(model_result, dict):
+            raise ValidationError({
+                "model_result": (
+                    "Wynik modelowania jest wymagany "
+                    "i musi być obiektem JSON."
+                )
+            })
+
+        result_dataset_id = model_result.get("dataset_id")
+
+        if (
+            result_dataset_id is not None
+            and str(result_dataset_id) != str(dataset.pk)
+        ):
+            raise ValidationError({
+                "model_result": (
+                    "Wynik modelowania nie należy do tego zbioru danych."
+                )
+            })
+
+        try:
+            pdf_content = generate_model_report(
+                dataset=dataset,
+                model_result=model_result,
+            )
+
+        except (ValueError, OSError) as exc:
+            raise ValidationError(str(exc)) from exc
+
+        response = HttpResponse(
+            pdf_content,
+            content_type="application/pdf",
+        )
+
+        response["Content-Disposition"] = (
+            f'attachment; filename="raport_crisp_dm_{dataset.pk}.pdf"'
+        )
+
+        return response
