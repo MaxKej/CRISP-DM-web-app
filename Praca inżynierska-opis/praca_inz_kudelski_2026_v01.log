@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.6.11)  13 NOV 2026 00:09
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.6.11)  18 DEC 2026 02:08
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -317,54 +317,117 @@ Rozdzia\l  2.
 Rozdzia\l  3.
 [13] [14] [15] [16]
 Rozdzia\l  4.
+[17
 
-Overfull \hbox (3.33426pt too wide) in paragraph at lines 429--437
+]
+Overfull \hbox (8.97179pt too wide) in paragraph at lines 462--468
+[]\T1/cmr/m/n/12 Uwierzytelnianie u»yt-kow-ni-ków wy-ko-rzy-stuje bi-blio-tek¦ Sim-ple JWT, która
+ []
+
+[18] [19] [20]
+Overfull \hbox (3.33426pt too wide) in paragraph at lines 565--573
 \T1/cmr/m/n/12 przed-sta-wie-nie u»yt-kow-ni-kowi pod-sta-wo-wych in-for-ma-cji o da-nych, które mog¡
  []
 
-[17
-
-] [18] [19]
-Overfull \hbox (0.76976pt too wide) in paragraph at lines 552--557
+[21] [22]
+Overfull \hbox (0.76976pt too wide) in paragraph at lines 688--693
 []\T1/cmr/m/n/12 Komponent \T1/cmtt/m/n/12 ColumnTypeSelector \T1/cmr/m/n/12 umo»-li-wia ko-rekt¦ au-to-ma-tycz-nie okre-
  []
 
-[20]
-Overfull \hbox (34.26933pt too wide) in paragraph at lines 607--609
+[23] [24]
+Overfull \hbox (34.26933pt too wide) in paragraph at lines 743--745
 []\T1/cmtt/m/n/12 views.py \T1/cmr/m/n/12 -- udo-st¦p-nia end-po-inty API ob-sªu-gu-j¡ce funk-cje z \T1/cmtt/m/n/12 preparation.py\T1/cmr/m/n/12 . 
  []
 
-[21] [22] [23] [24
+[25] [26]
+Overfull \hbox (4.44804pt too wide) in paragraph at lines 862--870
+[]\T1/cmr/m/n/12 Przygotowanie da-nych do mo-de-lo-wa-nia od-bywa si¦ w mo-dule \T1/cmtt/m/n/12 modeling.py
+ []
+
+[27]
+Overfull \hbox (19.16675pt too wide) in paragraph at lines 881--891
+\T1/cmr/m/n/12 te-sto-wych. Po-dziaª re-ali-zo-wany jest z wy-ko-rzy-sta-niem funk-cji \T1/cmtt/m/n/12 train_test_split
+ []
+
+
+Overfull \hbox (0.526pt too wide) in paragraph at lines 922--926
+[]\T1/cmr/bx/n/12 XGBoost Re-gres-sor \T1/cmr/m/n/12 -- al-go-rytm oparty na ze-spo-ªo-wym ucze-niu drzew
+ []
+
+[28]
+Underfull \vbox (badness 1043) has occurred while \output is active []
+
+ [29]
+Overfull \hbox (8.5237pt too wide) in paragraph at lines 1023--1029
+\T1/cmr/m/n/12 mi¦-dzy in-nymi zmie-ni¢ wspóª-czyn-nik re-gu-la-ry-za-cji, liczb¦ ite-ra-cji, liczb¦ drzew,
+ []
+
+
+Overfull \hbox (6.27339pt too wide) in paragraph at lines 1030--1037
+[]\T1/cmr/m/n/12 Kolejnym ele-men-tem kon-fi-gu-ra-cji jest wy-bór zmien-nych wej-±cio-wych. Kom-
+ []
+
+[30]
+Overfull \hbox (37.5143pt too wide) in paragraph at lines 1038--1046
+[]\T1/cmr/m/n/12 Po za-twier-dze-niu for-mu-la-rza kom-po-nent wy-wo-ªuje funk-cj¦ \T1/cmtt/m/n/12 runDatasetModeling\T1/cmr/m/n/12 ,
+ []
+
+[31] [32]
+Overfull \hbox (10.57372pt too wide) in paragraph at lines 1103--1109
+[]\T1/cmr/m/n/12 Generowanie ra-por-tów zo-staªo za-im-ple-men-to-wane w mo-dule \T1/cmtt/m/n/12 reporting.py\T1/cmr/m/n/12 ,
+ []
+
+
+Overfull \hbox (2.2983pt too wide) in paragraph at lines 1114--1115
+[]\T1/cmr/m/n/12 konfiguracj¦ pro-cesu mo-de-lo-wa-nia, obej-mu-j¡c¡ ro-dzaj za-da-nia, wy-brany
+ []
+
+
+Overfull \hbox (72.6883pt too wide) in paragraph at lines 1125--1133
+[]\T1/cmr/m/n/12 Wizualizacje umiesz-czane w ra-por-cie ge-ne-ro-wane s¡ przez funk-cj¦ \T1/cmtt/m/n/12 create_chart_image\T1/cmr/m/n/12 ,
+ []
+
+[33]
+Overfull \hbox (38.81534pt too wide) in paragraph at lines 1134--1140
+[]\T1/cmr/m/n/12 Za ob-sªug¦ »¡-da-nia wy-ge-ne-ro-wa-nia ra-portu od-po-wiada klasa \T1/cmtt/m/n/12 DatasetReportView
+ []
+
+[34]
+Overfull \hbox (2.02637pt too wide) in paragraph at lines 1161--1163
+[]\T1/cmr/m/n/12 W za-le»-no-±ci od ro-dzaju za-da-nia kom-po-nent wy-±wie-tla od-po-wied-nie miary
+ []
+
+[35] [36] [37] [38
 
 ]
 Rozdzia\l  5.
 
-LaTeX Warning: Reference `listing-1' on page 25 undefined on input line 764.
+LaTeX Warning: Reference `listing-1' on page 39 undefined on input line 1312.
 
 
-LaTeX Warning: Reference `figure-2' on page 25 undefined on input line 764.
+LaTeX Warning: Reference `figure-2' on page 39 undefined on input line 1312.
 
-[25] [26
+[39] [40
 
 ] (praca_inz_kudelski_2026_v01.lof)
 \tf@lof=\write5
 \openout5 = `praca_inz_kudelski_2026_v01.lof'.
 
- [27] [28
+ [41] [42
 
 ] (praca_inz_kudelski_2026_v01.lot)
 \tf@lot=\write6
 \openout6 = `praca_inz_kudelski_2026_v01.lot'.
 
- [29] [30
+ [43] [44
 
 ] (praca_inz_kudelski_2026_v01.locode)
 \tf@locode=\write7
 \openout7 = `praca_inz_kudelski_2026_v01.locode'.
 
- [31] [32
+ [45] [46
 
-] [33] (praca_inz_kudelski_2026_v01.ind) (praca_inz_kudelski_2026_v01.aux)
+] [47] (praca_inz_kudelski_2026_v01.ind) (praca_inz_kudelski_2026_v01.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
@@ -375,17 +438,17 @@ LaTeX Warning: There were undefined references.
 
  ) 
 Here is how much of TeX's memory you used:
- 7496 strings out of 467871
- 121685 string characters out of 5418376
- 532047 words of memory out of 5000000
- 36287 multiletter control sequences out of 15000+600000
- 643784 words of font info for 78 fonts, out of 8000000 for 9000
+ 7498 strings out of 467871
+ 121705 string characters out of 5418376
+ 533047 words of memory out of 5000000
+ 36288 multiletter control sequences out of 15000+600000
+ 644548 words of font info for 79 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  57i,10n,65p,876b,355s stack positions out of 10000i,1000n,20000p,200000b,200000s
- <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx1440.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx1728.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1095.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecti1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ectt1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecsl1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx2488.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1440.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm2074.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1728.pk><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi10.pfb><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10.pfb>
-Output written on praca_inz_kudelski_2026_v01.pdf (33 pages, 249879 bytes).
+ <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm0800.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\tcrm1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx1440.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx1728.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1095.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecti1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ectt1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecsl1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx1200.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecbx2488.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1440.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm2074.pk> <C:\Users\4maxk\AppData\Local\MiKTeX\fonts/pk/ljfour/jknappen/ec/dpi600\ecrm1728.pk><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi10.pfb><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10.pfb>
+Output written on praca_inz_kudelski_2026_v01.pdf (47 pages, 296207 bytes).
 PDF statistics:
- 629 PDF objects out of 1000 (max. 8388607)
+ 712 PDF objects out of 1000 (max. 8388607)
  0 named destinations out of 1000 (max. 500000)
  1 words of extra memory for PDF output out of 10000 (max. 10000000)
 

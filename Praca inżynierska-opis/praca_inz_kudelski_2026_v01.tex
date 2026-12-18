@@ -424,6 +424,142 @@ te moduły, które stworzył autor
 Osobny podrozdział warto byłoby poświęcić
 strukturze bazy danych.
 
+\section{User}
+
+Moduł User odpowiada za obsługę kont użytkowników aplikacji.
+Umożliwia rejestrację, logowanie, zarządzanie danymi profilu
+oraz zmianę i resetowanie hasła. Jego zadaniem jest zapewnienie
+mechanizmów uwierzytelniania i dostępu do funkcjonalności
+aplikacji.
+
+Implementacja została podzielona na część backendową
+odpowiedzialną za obsługę kont i uwierzytelnianie oraz część
+frontendową zapewniającą interfejs do zarządzania kontem.
+
+\subsection{Backend}
+
+Backendowa obsługa użytkowników została zaimplementowana
+z wykorzystaniem wbudowanego modelu \texttt{User} frameworka Django
+oraz Django REST Framework. Odpowiada ona za rejestrację i uwierzytelnianie
+użytkowników, zarządzanie danymi konta oraz obsługę zmiany i resetowania hasła.
+
+Logikę tych operacji podzielono pomiędzy serializery i widoki.
+W module \texttt{serializers.py} zaimplementowano mechanizmy walidacji
+danych rejestracyjnych, sprawdzania unikalności nazwy użytkownika i adresu e-mail,
+weryfikacji haseł oraz aktualizacji danych konta. Dodatkowo przygotowano
+serializery obsługujące wylogowanie i procedurę resetowania hasła.
+
+W module \texttt{views.py} zdefiniowano widoki realizujące poszczególne operacje:
+
+\begin{itemize}
+    \item rejestrację nowych użytkowników,
+    \item pobieranie i aktualizację danych zalogowanego użytkownika,
+    \item logowanie i wylogowanie,
+    \item zmianę hasła,
+    \item zgłoszenie i potwierdzenie resetowania hasła.
+\end{itemize}
+
+Uwierzytelnianie użytkowników wykorzystuje bibliotekę Simple JWT,
+która zapewnia obsługę tokenów dostępowych i odświeżających. Wylogowanie polega na
+unieważnieniu tokenu odświeżającego poprzez umieszczenie go na czarnej liście.
+Procedura resetowania hasła wykorzystuje natomiast mechanizm generowania i weryfikacji
+tokenów dostępny w Django, a link umożliwiający ustawienie nowego hasła jest przesyłany
+na adres e-mail użytkownika.
+
+Poszczególne operacje udostępniono za pośrednictwem endpointów REST API
+zdefiniowanych w module \texttt{urls.py}.
+
+\subsection{Frontend}
+
+Frontend obsługi użytkowników został zaimplementowany w technologii React
+z wykorzystaniem TypeScript. Komunikacja z backendem odbywa się za pośrednictwem
+klienta API opartego na bibliotece Axios, którego funkcje zostały zdefiniowane 
+w module \texttt{auth.ts}. Odpowiada on za wysyłanie żądań związanych z rejestracją, 
+logowaniem, wylogowaniem, pobieraniem i aktualizacją danych użytkownika oraz obsługą haseł.
+
+Interfejs użytkownika podzielono na kilka głównych widoków:
+
+\begin{itemize}
+
+    \item \texttt{LoginPage} -- udostępnia formularz logowania z wykorzystaniem nazwy 
+    użytkownika i hasła. Po pomyślnym uwierzytelnieniu użytkownik zostaje przekierowany
+    do listy projektów.
+
+    \item \texttt{RegisterPage} -- umożliwia utworzenie nowego konta poprzez podanie
+    nazwy użytkownika, adresu e-mail i hasła wraz z jego powtórzeniem.
+    Po poprawnej rejestracji użytkownik zostaje przekierowany do formularza logowania.
+
+    \item \texttt{ProfilePage} -- umożliwia przeglądanie i edycję danych konta,
+    takich jak nazwa użytkownika, adres e-mail, imię i nazwisko. Widok zawiera również
+    formularz zmiany hasła, wymagający podania dotychczasowego hasła oraz dwukrotnego wprowadzenia nowego.
+
+\end{itemize}
+
+Obsługa formularzy wykorzystuje mechanizm stanu komponentów React, natomiast
+komunikaty informujące o powodzeniu operacji lub wystąpieniu błędów są wyświetlane
+za pomocą kontekstu powiadomień. Dodatkowo podczas wykonywania żądań interfejs uwzględnia
+stan ładowania, ograniczając możliwość wielokrotnego wysłania formularza.
+
+\section{Project}
+
+\subsection{Backend}
+
+Backendowa obsługa projektów odpowiada za tworzenie i zarządzanie projektami przypisanymi
+do poszczególnych użytkowników. Model Project przechowuje podstawowe informacje o projekcie, 
+takie jak nazwa, opis oraz daty utworzenia i ostatniej aktualizacji. Każdy projekt jest powiązany 
+z właścicielem za pomocą klucza obcego wskazującego na model użytkownika. Usunięcie konta 
+powoduje również usunięcie przypisanych do niego projektów.
+
+Do obsługi danych wykorzystano serializer ProjectSerializer, który określa pola udostępniane
+przez API. Identyfikator projektu oraz daty utworzenia i aktualizacji są polami tylko do odczytu.
+
+Operacje na projektach realizują dwa widoki:
+
+\begin{itemize}
+
+    \item \texttt{ProjectListCreateView} -- umożliwia pobieranie listy projektów zalogowanego użytkownika
+    oraz tworzenie nowych. Podczas tworzenia właściciel jest automatycznie przypisywany na podstawie
+    bieżącego użytkownika. Lista jest sortowana według daty ostatniej aktualizacji, od najnowszych.
+    
+    \item \texttt{ProjectDetailView} -- umożliwia pobieranie, aktualizowanie i usuwanie pojedynczego projektu.
+
+\end{itemize}
+
+Oba widoki ograniczają dostęp do danych poprzez filtrowanie projektów według zalogowanego użytkownika.
+Dzięki temu operacje API obejmują wyłącznie projekty należące do danego konta.
+
+\subsection{Frontend}
+
+Frontendowa obsługa projektów została zaimplementowana w technologii React z wykorzystaniem TypeScript. 
+Komunikacja z backendem odbywa się za pośrednictwem modułu \texttt{projects.ts}, który udostępnia funkcje 
+pobierania listy projektów, pobierania pojedynczego projektu, tworzenia, aktualizowania oraz usuwania danych.
+
+Interfejs użytkownika podzielono na trzy główne widoki:
+
+\begin{itemize}
+
+    \item \texttt{ProjectsPage} -- wyświetla listę projektów zalogowanego użytkownika wraz z ich nazwami 
+    i opcjonalnymi opisami. Umożliwia przejście do wybranego projektu oraz otwarcie formularza tworzenia nowego. 
+    Widok uwzględnia również stan ładowania i komunikat wyświetlany w przypadku braku projektów.
+
+    \item \texttt{ProjectCreatePage} -- udostępnia formularz tworzenia projektu, zawierający pole nazwy 
+    i opcjonalny opis. Przed wysłaniem danych sprawdzana jest obecność nazwy projektu. Po pomyślnym utworzeniu 
+    użytkownik zostaje przekierowany do widoku nowego projektu.
+
+    \item \texttt{ProjectEditPage} -- umożliwia pobranie i edycję istniejącego projektu. Formularz pozwala 
+    zmienić jego nazwę oraz opis, a po zapisaniu zmian użytkownik wraca do widoku projektu.
+
+\end{itemize}
+
+Dane formularzy są przechowywane w stanie komponentów React. Podczas pobierania i zapisywania danych 
+interfejs uwzględnia odpowiednie stany ładowania, a informacje o powodzeniu lub błędach operacji 
+przekazywane są za pomocą kontekstu powiadomień. Nawigacja pomiędzy widokami realizowana 
+jest z wykorzystaniem biblioteki React Router.
+
+Zaimplementowane funkcjonalności pozwalają użytkownikowi organizować pracę analityczną 
+w ramach odrębnych projektów, z których każdy może stanowić przestrzeń do dalszej realizacji 
+etapów procesu CRISP-DM.
+
 \section{Data Understanding}
 
 Etap Data Understanding w metodologii CRISP-DM odpowiada za
@@ -673,6 +809,418 @@ przeprowadzonych działań.
 Wyniki etapu Data Preparation stanowią przygotowaną wersję zbioru danych,
 która może zostać wykorzystana w kolejnych etapach metodologii CRISP-DM,
 przede wszystkim podczas budowania modeli.
+
+\section{Modeling}
+
+Etap Modeling w metodologii CRISP-DM odpowiada za budowanie
+modeli analitycznych na podstawie danych przygotowanych
+w poprzednich etapach procesu. Jego celem jest wykorzystanie
+odpowiednich algorytmów uczenia maszynowego do identyfikowania
+zależności występujących w danych oraz przewidywania wartości
+zmiennej docelowej. W aplikacji etap ten obejmuje realizację
+zadań regresji i klasyfikacji, wybór algorytmu, konfigurację
+jego parametrów oraz trenowanie modelu.
+
+Implementacja została podzielona na część backendową
+odpowiedzialną za przygotowanie danych, budowanie i trenowanie
+modeli oraz część frontendową umożliwiającą użytkownikowi
+wybór rodzaju zadania, algorytmu i jego parametrów, a także
+uruchamianie procesu modelowania.
+
+\subsection{Backend}
+
+Część backendowa etapu Modeling składa się z modułów Python
+odpowiedzialnych za przygotowanie danych wejściowych, tworzenie
+modeli regresyjnych i klasyfikacyjnych, przeprowadzanie procesu
+trenowania oraz przygotowywanie wyników modelowania.
+
+\begin{itemize}
+
+    \item \texttt{modeling.py} -- odpowiada za wspólne
+    operacje przygotowania danych do modelowania, w tym
+    wybór cech wejściowych, obsługę zmiennej docelowej,
+    podział danych na zbiory treningowy i testowy oraz
+    przygotowanie procesu wstępnego przetwarzania danych.
+
+    \item \texttt{regression.py} -- zawiera implementację
+    modeli regresyjnych, ich konfigurację, trenowanie
+    oraz przygotowywanie wyników modelowania.
+
+    \item \texttt{classification.py} -- zawiera implementację
+    modeli klasyfikacyjnych, kodowanie etykiet klas,
+    trenowanie modeli oraz przygotowywanie wyników
+    modelowania.
+
+    \item \texttt{views.py} -- udostępnia endpoint API
+    odpowiedzialny za uruchamianie procesu modelowania,
+    weryfikację parametrów oraz wywoływanie odpowiedniej
+    funkcji trenowania modelu regresyjnego lub
+    klasyfikacyjnego.
+
+\end{itemize}
+
+Przygotowanie danych do modelowania odbywa się w module
+\texttt{modeling.py} z wykorzystaniem biblioteki Pandas
+oraz narzędzi dostępnych w bibliotece Scikit-learn.
+Na początku sprawdzana jest poprawność wskazanej zmiennej
+docelowej oraz kolumn wykluczonych z modelowania.
+Następnie tworzony jest zbiór cech wejściowych, obejmujący
+wszystkie kolumny poza zmienną docelową i zmiennymi
+wskazanymi do pominięcia.
+
+W przypadku regresji zmienna docelowa jest konwertowana
+do wartości numerycznych. Rekordy, dla których nie można
+ustalić jej wartości, są usuwane z dalszego przetwarzania.
+Usuwane są również całkowicie puste kolumny wejściowe.
+Jeżeli w pozostałych cechach występują brakujące wartości,
+backend zwraca informację o konieczności ich uzupełnienia
+na etapie Data Preparation. Dzięki temu modelowanie
+wykorzystuje dane, które przeszły wcześniejszy etap
+przygotowania.
+
+Kolejnym krokiem jest podział zbioru danych na część
+treningową i testową. W aplikacji przyjęto proporcję
+80\% danych treningowych i 20\% danych testowych.
+Podział realizowany jest z wykorzystaniem funkcji
+\texttt{train\_test\_split} z biblioteki Scikit-learn.
+Zastosowanie stałej wartości \texttt{random\_state}
+pozwala uzyskać powtarzalność wyników. W przypadku
+klasyfikacji dodatkowo wykorzystywana jest stratyfikacja,
+jeżeli liczebność klas i rozmiar zbiorów umożliwiają
+jej prawidłowe przeprowadzenie.
+
+Przed trenowaniem modeli wykonywane jest również
+wstępne przetwarzanie cech wejściowych. Zmienne numeryczne
+mogą być poddawane standaryzacji z wykorzystaniem
+\texttt{StandardScaler}, natomiast zmienne kategoryczne
+są przekształcane do postaci numerycznej za pomocą
+\texttt{OneHotEncoder}. Wybór sposobu przetwarzania
+zależy od rodzaju zadania i zastosowanego algorytmu.
+Operacje te są łączone z modelem w jeden potok
+przetwarzania (\texttt{Pipeline}), co zapewnia spójne
+wykonanie kolejnych etapów trenowania i przewidywania.
+
+W aplikacji zaimplementowano następujące algorytmy
+regresyjne:
+
+\begin{itemize}
+
+    \item \textbf{Linear Regression} -- model regresji
+    liniowej, wykorzystywany do przewidywania wartości
+    numerycznych na podstawie liniowej zależności
+    pomiędzy zmiennymi wejściowymi a zmienną docelową.
+
+    \item \textbf{Ridge Regression} -- model regresji
+    liniowej wykorzystujący regularyzację L2, ograniczającą
+    wpływ dużych wartości współczynników modelu.
+
+    \item \textbf{Lasso Regression} -- model regresji
+    wykorzystujący regularyzację L1, która może prowadzić
+    do zmniejszenia wartości niektórych współczynników
+    do zera.
+
+    \item \textbf{XGBoost Regressor} -- algorytm oparty
+    na zespołowym uczeniu drzew decyzyjnych, w którym
+    kolejne drzewa są budowane w celu poprawiania
+    błędów poprzednich etapów modelowania.
+
+\end{itemize}
+
+W przypadku klasyfikacji dostępne są następujące algorytmy:
+
+\begin{itemize}
+
+    \item \textbf{Logistic Regression} -- model
+    klasyfikacyjny wykorzystujący regresję logistyczną
+    do określania prawdopodobieństwa przynależności
+    obserwacji do poszczególnych klas.
+
+    \item \textbf{Random Forest} -- algorytm zespołowy
+    wykorzystujący wiele drzew decyzyjnych, których
+    wyniki są łączone w celu uzyskania końcowej
+    predykcji.
+
+    \item \textbf{XGBoost Classifier} -- algorytm
+    klasyfikacyjny oparty na sekwencyjnym budowaniu
+    drzew decyzyjnych, umożliwiający realizację
+    klasyfikacji binarnej i wieloklasowej.
+
+\end{itemize}
+
+Każdy z modeli posiada zestaw parametrów domyślnych,
+które mogą być modyfikowane przez użytkownika.
+Backend sprawdza poprawność przekazanych parametrów
+i odrzuca wartości, które nie są obsługiwane przez
+wybrany algorytm. Następnie tworzy model z wykorzystaniem
+parametrów domyślnych oraz wartości przekazanych
+przez użytkownika. W celu zapewnienia powtarzalności
+procesu dla odpowiednich algorytmów wykorzystywane
+są również ustalone wartości ziarna losowości.
+
+Po przygotowaniu danych i utworzeniu potoku przetwarzania
+wykonywany jest proces trenowania modelu na zbiorze
+treningowym. Następnie model generuje przewidywania
+dla zbioru testowego, które są wykorzystywane
+do obliczenia odpowiednich metryk oceny.
+
+Dodatkowo backend przygotowuje informacje o znaczeniu
+poszczególnych cech wejściowych. W zależności od
+zastosowanego algorytmu wykorzystywane są wartości
+ważności cech lub współczynniki modelu. Wyniki są
+porządkowane malejąco, co pozwala wskazać zmienne
+mające największy udział w działaniu wytrenowanego
+modelu.
+
+Istotnym elementem implementacji jest również
+przygotowanie podsumowania wytrenowanego modelu.
+Obejmuje ono między innymi wykorzystane parametry,
+informacje o zastosowanym algorytmie, liczbę cech
+wejściowych i przetworzonych, rozmiar zbiorów
+treningowego i testowego oraz informacje dotyczące
+wewnętrznej struktury modelu. W zależności od
+zastosowanego algorytmu podsumowanie może zawierać
+również współczynniki, wyraz wolny, liczbę iteracji
+lub informacje o drzewach decyzyjnych.
+
+Rezultatem działania backendu jest zestaw informacji
+obejmujący rodzaj zadania, nazwę zastosowanego modelu,
+jego parametry, obliczone metryki, dane do wykresów,
+przewidywania oraz podsumowanie wytrenowanego modelu.
+Wyniki te są przekazywane do frontendu, gdzie mogą
+zostać zaprezentowane użytkownikowi w ramach kolejnego
+etapu metodologii CRISP-DM.
+
+\subsection{Frontend}
+
+Warstwa frontendowa etapu Modeling została zaimplementowana
+w komponencie \texttt{Modeling.tsx}, który odpowiada
+za konfigurację procesu trenowania modelu oraz komunikację
+z backendem. Komponent jest wykorzystywany w widoku
+\texttt{DatasetPage.tsx}, integrującym poszczególne etapy
+procesu CRISP-DM i umożliwiającym przechodzenie pomiędzy nimi.
+
+Przed rozpoczęciem modelowania użytkownik musi 
+wskazać zmienną docelową w etapie Data Understanding.
+Jej brak uniemożliwia rozpoczęcie trenowania i powoduje
+wyświetlenie odpowiedniego komunikatu. Po wybraniu
+zmiennej docelowej użytkownik może skonfigurować
+proces modelowania, określając:
+
+\begin{itemize}
+    \item rodzaj zadania -- regresję lub klasyfikację,
+    \item algorytm uczenia maszynowego,
+    \item parametry wybranego algorytmu,
+    \item zmienne wejściowe, które mają zostać wykluczone z procesu trenowania.
+\end{itemize}
+
+Lista dostępnych algorytmów zależy od wybranego rodzaju zadania.
+W przypadku regresji użytkownik może wybrać regresję liniową, Ridge,
+Lasso lub XGBoost. Dla klasyfikacji dostępne są regresja logistyczna,
+Random Forest oraz XGBoost. Zmiana rodzaju zadania powoduje
+automatyczne ustawienie domyślnego algorytmu i przypisanych do niego parametrów.
+Analogicznie, wybór innego algorytmu przywraca jego domyślną konfigurację.
+
+Formularz umożliwia również modyfikację obsługiwanych parametrów poszczególnych modeli.
+W zależności od wybranego algorytmu użytkownik może między innymi
+zmienić współczynnik regularyzacji, liczbę iteracji, liczbę drzew,
+maksymalną głębokość drzewa lub współczynnik uczenia. Wartości początkowe
+są pobierane z konfiguracji domyślnej, dzięki czemu możliwe
+jest przeprowadzenie modelowania bez konieczności ręcznego określania wszystkich parametrów.
+
+Kolejnym elementem konfiguracji jest wybór zmiennych wejściowych.
+Komponent wyświetla dostępne kolumny zbioru danych wraz z informacją
+o ich typie semantycznym, rozróżniając zmienne ilościowe i jakościowe.
+Za pomocą pól wyboru użytkownik może wskazać cechy, które nie powinny
+zostać uwzględnione podczas trenowania modelu. Pozwala to ograniczyć
+zestaw zmiennych wejściowych bez konieczności modyfikowania
+przygotowanego zbioru danych.
+
+Po zatwierdzeniu formularza komponent wywołuje funkcję \texttt{runDatasetModeling},
+przekazując identyfikator zbioru danych oraz skonfigurowane ustawienia.
+Wysyłane żądanie obejmuje rodzaj zadania, typ modelu, listę wykluczonych zmiennych
+i wartości parametrów algorytmu. Na czas wykonywania operacji
+formularz zostaje zablokowany, a użytkownik otrzymuje informację
+o trwającym trenowaniu. W przypadku wystąpienia błędu wyświetlany jest
+odpowiedni komunikat, natomiast poprawne zakończenie operacji powoduje
+wyświetlenie potwierdzenia.
+
+Po otrzymaniu odpowiedzi z backendu komponent przekazuje wynik trenowania
+do funkcji \texttt{onModelingComplete}. Jest ona obsługiwana przez komponent
+\texttt{DatasetPage.tsx}, który zapisuje kolejne wyniki modelowania w stanie aplikacji.
+Dzięki temu możliwe jest zachowanie rezultatów kilku uruchomień modeli
+i ich późniejsze przedstawienie w etapie Evaluation.
+
+Komponent \texttt{DatasetPage.tsx} odpowiada również za nawigację pomiędzy etapami
+procesu CRISP-DM oraz przekazywanie wymaganych danych do poszczególnych komponentów.
+W przypadku zmiany zbioru danych lub cofnięcia bądź zresetowania operacji przygotowania
+danych dotychczasowe wyniki modelowania są usuwane ze stanu aplikacji.
+Zapobiega to wykorzystaniu rezultatów uzyskanych na podstawie wcześniejszej wersji zbioru danych.
+
+Zastosowany podział odpowiedzialności pozwala oddzielić konfigurację i uruchamianie algorytmów
+od zarządzania wynikami całego procesu. Komponent \texttt{Modeling.tsx} obsługuje interakcję
+użytkownika z formularzem modelowania, natomiast \texttt{DatasetPage.tsx} integruje ten etap
+z pozostałymi elementami aplikacji i przekazuje uzyskane rezultaty do kolejnego etapu CRISP-DM.
+
+\section{Evaluation}
+
+Etap Evaluation w metodologii CRISP-DM służy ocenie uzyskanych rezultatów modelowania oraz określeniu,
+czy opracowany model spełnia założone cele analizy. W zaimplementowanej aplikacji realizowany jest
+poprzez prezentację metryk jakości, wizualizację wyników predykcji oraz generowanie raportu podsumowującego
+przeprowadzony proces. Użytkownik może na tej podstawie przeanalizować działanie wybranego algorytmu
+i ocenić przydatność uzyskanego modelu przed przejściem do kolejnego etapu cyklu CRISP-DM, czyli Deployment.
+
+Implementacja etapu została podzielona na część backendową i frontendową. Backend odpowiada za przygotowanie
+danych wykorzystywanych do oceny jakości wytrenowanych modeli oraz generowanie raportu podsumowującego
+przeprowadzoną analizę. Część frontendowa odpowiada natomiast za prezentację rezultatów modelowania oraz
+umożliwia pobranie raportu zawierającego informacje o procesie przygotowania danych, wybranych algorytmach
+i ich konfiguracji, a także uzyskanych parametrach i miarach oceny jakości modeli.
+
+\subsection{Backend}
+
+Implementacja backendu etapu Evaluation obejmuje moduły odpowiedzialne za przygotowanie danych
+do wizualizacji wyników modelowania, generowanie raportów oraz udostępnianie ich za pośrednictwem
+interfejsu API. Wykorzystano w tym celu następujące pliki:
+
+\begin{itemize}
+    \item \texttt{modeling\_charts.py} -- przygotowanie danych wykorzystywanych do prezentacji wyników modeli w postaci wykresów,
+    \item \texttt{reporting.py} -- generowanie raportów PDF zawierających informacje o zbiorze danych, konfiguracji modelu oraz wynikach jego oceny,
+    \item \texttt{views.py} -- obsługa żądań związanych z generowaniem i pobieraniem raportów.
+\end{itemize}
+
+Moduł \texttt{modeling\_charts.py} odpowiada za przekształcenie wyników uzyskanych podczas trenowania modeli
+do postaci umożliwiającej ich wykorzystanie w warstwie frontendowej. Przygotowywane dane obejmują wartości rzeczywiste
+i przewidywane, reszty modelu regresyjnego, macierz pomyłek, punkty krzywej ROC oraz informacje o ważności cech.
+W zależności od rodzaju zadania wykorzystywane są różne zestawy danych. Dla regresji przygotowywane są dane do
+wykresu wartości rzeczywistych i przewidywanych, wykresu reszt oraz wykresu ważności cech. W przypadku klasyfikacji
+moduł udostępnia dane macierzy pomyłek, krzywej ROC oraz ważności cech.
+
+W module zaimplementowano również funkcję pomocniczą \texttt{\_to\_list}, która przekształca tablice i wartości 
+iblioteki NumPy do zwykłych list Pythona. Umożliwia to dalsze przetwarzanie wyników i ich przekazywanie
+w formacie zgodnym z JSON. Poszczególne funkcje przygotowujące wykresy zwracają słowniki zawierające dane oraz informacje
+o nazwach wykorzystywanych pól. W przypadku krzywej ROC uwzględniono także obsługę wartości nieskończonych w progach klasyfikacji,
+zastępując je wartością \texttt{None}, która może zostać poprawnie przekazana w odpowiedzi API.
+
+Generowanie raportów zostało zaimplementowane w module \texttt{reporting.py}, wykorzystującym biblioteki
+ReportLab i Matplotlib. Raport tworzony jest na podstawie wybranego zbioru danych oraz wyniku modelowania
+przekazanego do funkcji \texttt{generate\_model\_report}. W pierwszej kolejności wczytywana jest aktualna wersja
+przygotowanego zbioru danych. Następnie tworzona jest struktura dokumentu PDF w formacie A4, obejmująca tytuł,
+nazwę zbioru danych oraz datę wygenerowania raportu. W celu zapewnienia poprawnego wyświetlania
+polskich znaków rejestrowane są czcionki DejaVu Sans.
+
+Raport został podzielony na kilka części przedstawiających kolejne informacje o przeprowadzonym procesie:
+\begin{itemize}
+    \item informacje o zbiorze danych, w tym jego nazwę, liczbę wierszy i kolumn, zmienną docelową oraz liczbę wykorzystanych i wykluczonych cech,
+    \item historię operacji Data Preparation, pobieraną z zapisanej historii potoku przetwarzania danych,
+    \item konfigurację procesu modelowania, obejmującą rodzaj zadania, wybrany algorytm, zmienną docelową oraz zastosowane hiperparametry,
+    \item podsumowanie wytrenowanego modelu, zawierające między innymi informacje o jego klasie, liczbie cech, współczynnikach, wyrazie wolnym oraz konfiguracji trenowania,
+    \item wyniki oceny modelu przedstawione za pomocą odpowiednich metryk,
+    \item wykresy ewaluacyjne obrazujące właściwości i jakość uzyskanego modelu.
+\end{itemize}
+
+Wartości liczbowe i pozostałe informacje są formatowane przed umieszczeniem ich w raporcie. Dane tabelaryczne
+prezentowane są za pomocą tabel z nagłówkami i odpowiednim formatowaniem. W przypadku podsumowania modelu
+zastosowano dodatkowe funkcje umożliwiające wyszukiwanie informacji również w zagnieżdżonych strukturach słowników
+oraz przekształcanie ich do postaci wierszy tabeli. Pozwala to przedstawić szczegóły różnych typów modeli w ujednolicony sposób.
+
+Wizualizacje umieszczane w raporcie generowane są przez funkcję \texttt{create\_chart\_image}, która na podstawie
+danych przygotowanych dla danego wykresu tworzy obraz PNG z wykorzystaniem biblioteki Matplotlib.
+Obsługiwane są wykresy wartości rzeczywistych i przewidywanych, wykres reszt, ważności cech, macierz pomyłek oraz krzywa ROC.
+Wykresy regresyjne przedstawiają zależność między wartościami rzeczywistymi i przewidywanymi oraz
+rozkład reszt względem wartości przewidywanych. Dla klasyfikacji generowana jest macierz pomyłek
+z oznaczeniami klas i liczebnością poszczególnych przypadków oraz krzywa ROC z linią odniesienia odpowiadającą losowej klasyfikacji.
+Wykres ważności cech przedstawia maksymalnie piętnaście cech o najwyższej wartości bezwzględnej ważności.
+Utworzone obrazy są następnie umieszczane w odpowiedniej części dokumentu PDF.
+
+Za obsługę żądania wygenerowania raportu odpowiada klasa \texttt{DatasetReportView} w module \texttt{views.py}. 
+Weryfikuje ona dostęp użytkownika do wskazanego zbioru danych oraz poprawność przekazanego wyniku modelowania.
+Następnie wywołuje funkcję \texttt{generate\_model\_report}, przekazując jej obiekt zbioru danych i wynik modelowania. 
+Wygenerowany dokument zwracany jest w odpowiedzi HTTP jako plik PDF z odpowiednim typem zawartości i nagłówkiem 
+określającym sposób pobrania pliku. Dzięki temu warstwa frontendowa może zainicjować pobieranie raportu
+bez konieczności samodzielnego generowania jego zawartości.
+
+Zastosowany podział odpowiedzialności pozwala oddzielić przygotowanie danych wizualizacyjnych od tworzenia dokumentu
+i obsługi komunikacji z klientem. Backend etapu Evaluation zapewnia tym samym prezentację rezultatów modelowania oraz
+możliwość ich utrwalenia w postaci raportu PDF, który podsumowuje najważniejsze informacje
+z przeprowadzonego procesu analizy danych.
+
+\subsection{Frontend}
+
+Warstwa frontendowa etapu Evaluation została zaimplementowana w komponencie \texttt{Evaluation.tsx}.
+Odpowiada on za prezentację wyników przeprowadzonego modelowania, umożliwia analizę jakości 
+wytrenowanych modeli oraz porównywanie rezultatów uzyskanych przy użyciu różnych algorytmów. 
+Komponent otrzymuje za pośrednictwem właściwości listę wyników modelowania oraz identyfikator
+zbioru danych, z którym są one powiązane.
+
+W przypadku braku wyników modelowania użytkownikowi wyświetlany jest komunikat informujący
+o konieczności przeprowadzenia treningu w poprzednim etapie. Po uzyskaniu przynajmniej 
+ednego wyniku dostępne są szczegółowe informacje dotyczące wybranego modelu. 
+Interfejs umożliwia przełączanie się pomiędzy modelami za pomocą listy wyboru. 
+Dodatkowo prezentowana jest liczba przeprowadzonych procesów modelowania, 
+nazwa zastosowanego algorytmu, rodzaj zadania oraz nazwa zmiennej docelowej.
+
+W zależności od rodzaju zadania komponent wyświetla odpowiednie miary oceny jakości modelu. 
+Dla zadań regresyjnych prezentowane są:
+
+\begin{itemize}
+    \item MAE (Mean Absolute Error) -- średni błąd bezwzględny,
+    \item RMSE (Root Mean Squared Error) -- pierwiastek błędu średniokwadratowego,
+    \item R\textsuperscript{2} -- współczynnik determinacji.
+\end{itemize}
+
+W przypadku klasyfikacji prezentowane są natomiast:
+\begin{itemize}
+    \item Accuracy -- dokładność klasyfikacji,
+    \item Precision -- precyzja,
+    \item Recall -- czułość,
+    \item F1-score -- miara łącząca precyzję i czułość,
+    \item ROC AUC -- pole pod krzywą ROC.
+\end{itemize}
+
+Wizualizacja rezultatów jest uzależniona od rodzaju wykonywanego zadania. 
+Dla regresji komponent udostępnia dwa wykresy punktowe. Pierwszy przedstawia 
+porównanie wartości rzeczywistych zmiennej docelowej z wartościami przewidywanymi przez model.
+Dodatkowo zawiera linię odniesienia odpowiadającą idealnym predykcjom. Drugi wykres prezentuje 
+rozkład reszt, czyli różnic pomiędzy wartościami rzeczywistymi i przewidywanymi, 
+w zależności od wartości prognozowanych. Linia odniesienia na poziomie zerowym ułatwia analizę błędów modelu.
+
+W przypadku klasyfikacji prezentowana jest macierz pomyłek, umożliwiająca porównanie rzeczywistych 
+i przewidywanych klas. Wartości w poszczególnych komórkach są dodatkowo wyróżniane za pomocą 
+intensywności koloru, co ułatwia interpretację wyników. Dla klasyfikacji binarnej dostępna jest również krzywa ROC, 
+przedstawiająca zależność czułości od odsetka fałszywie pozytywnych wyników. 
+Na wykresie umieszczono także linię odniesienia odpowiadającą klasyfikatorowi losowemu.
+
+Niezależnie od rodzaju zadania komponent może prezentować wykres ważności cech (Feature Importance). 
+Przedstawia on wpływ poszczególnych zmiennych wejściowych na działanie modelu. W celu zachowania czytelności wizualizacji 
+wyświetlanych jest maksymalnie 15 cech o najwyższych wartościach ważności.
+
+Oprócz metryk i wykresów interfejs udostępnia informacje dotyczące przebiegu modelowania. 
+Obejmują one liczbę rekordów wykorzystanych do treningu i testowania, liczbę rekordów usuniętych 
+z powodu braku wartości zmiennej docelowej, listę wykorzystanych i wykluczonych cech oraz 
+nazwy całkowicie pustych kolumn usuniętych podczas przygotowywania danych do modelowania.
+
+Komponent zawiera również tabelę porównawczą wszystkich modeli wytrenowanych w bieżącej sesji. 
+Zestawienie obejmuje nazwy algorytmów, rodzaje zadań oraz wartości odpowiednich metryk. 
+W przypadku regresji prezentowane są miary MAE, RMSE i R\textsuperscript{2}, natomiast 
+dla klasyfikacji Accuracy, Precision, Recall, F1-score i ROC AUC. Wybrany wiersz tabeli jest wyróżniany, 
+a kliknięcie innego wiersza powoduje wyświetlenie szczegółowych wyników odpowiadającego mu modelu.
+
+Istotną funkcjonalnością etapu jest możliwość wygenerowania i pobrania raportu w formacie PDF. 
+Po wybraniu modelu użytkownik może uruchomić tę operację za pomocą przycisku \textit{Pobierz raport PDF}. 
+Komponent wywołuje wówczas funkcję \texttt{downloadDatasetReport}, przekazując identyfikator zbioru danych 
+oraz wyniki wybranego modelu. Otrzymany dokument jest pobierany przez przeglądarkę pod nazwą zawierającą identyfikator zbioru danych. 
+W trakcie generowania raportu przycisk zostaje zablokowany, a jego etykieta informuje o trwającej operacji. 
+W przypadku niepowodzenia użytkownik otrzymuje komunikat o błędzie.
+
+W celu zachowania wydajności prezentacji danych zastosowano również ograniczenie liczby punktów wyświetlanych na wykresach. 
+Wykresy punktowe mogą zawierać maksymalnie 1000 obserwacji, natomiast krzywa ROC maksymalnie 500 punktów. 
+Jeżeli liczba dostępnych obserwacji przekracza przyjęty limit, dane są redukowane z zachowaniem wybranych wartości skrajnych 
+oraz reprezentatywnej próbki. Do przygotowania i prezentacji wykresów wykorzystano bibliotekę \texttt{Recharts}, 
+natomiast zarządzanie stanem komponentu oraz aktualizację wyświetlanych wyników zrealizowano z wykorzystaniem mechanizmów React.
+
+Komponent \texttt{Evaluation.tsx} odpowiada zatem za udostępnienie użytkownikowi wyników oceny modeli w postaci miar statystycznych, 
+wykresów i zestawień porównawczych, a także za pobieranie raportu dokumentującego przeprowadzoną analizę. 
+W ten sposób realizuje frontendową część etapu Evaluation metodologii CRISP-DM, 
+wspierając interpretację uzyskanych rezultatów i ocenę przydatności wytrenowanych modeli.
 % \section{Struktura stworzonego systemu}
 
 % \begin{figure}[h] % w [] podajemy miejsce umieszczenia rysunku

@@ -142,6 +142,7 @@ INPUT C:\Users\4maxk\AppData\Local\Programs\MiKTeX\fonts\tfm\public\amsfonts\sym
 INPUT C:\Users\4maxk\AppData\Local\Programs\MiKTeX\fonts\tfm\jknappen\ec\ecbx1728.tfm
 INPUT C:\Users\4maxk\AppData\Local\Programs\MiKTeX\fonts\tfm\jknappen\ec\ecbx1440.tfm
 INPUT C:\Users\4maxk\AppData\Local\Programs\MiKTeX\fonts\tfm\jknappen\ec\tcrm1200.tfm
+INPUT C:\Users\4maxk\AppData\Local\Programs\MiKTeX\fonts\tfm\jknappen\ec\ecrm0800.tfm
 INPUT .\praca_inz_kudelski_2026_v01.lof
 INPUT .\praca_inz_kudelski_2026_v01.lof
 INPUT praca_inz_kudelski_2026_v01.lof
@@ -158,6 +159,8 @@ INPUT .\praca_inz_kudelski_2026_v01.ind
 INPUT .\praca_inz_kudelski_2026_v01.ind
 INPUT praca_inz_kudelski_2026_v01.ind
 INPUT praca_inz_kudelski_2026_v01.aux
+INPUT C:\Users\4maxk\AppData\Local\MiKTeX\fonts\pk\ljfour\jknappen\ec\dpi600\ecrm0800.pk
+INPUT C:\Users\4maxk\AppData\Local\MiKTeX\fonts\pk\ljfour\jknappen\ec\dpi600\ecrm0800.pk
 INPUT C:\Users\4maxk\AppData\Local\MiKTeX\fonts\pk\ljfour\jknappen\ec\dpi600\tcrm1200.pk
 INPUT C:\Users\4maxk\AppData\Local\MiKTeX\fonts\pk\ljfour\jknappen\ec\dpi600\tcrm1200.pk
 INPUT C:\Users\4maxk\AppData\Local\MiKTeX\fonts\pk\ljfour\jknappen\ec\dpi600\ecbx1440.pk

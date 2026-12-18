@@ -1,16 +1,17 @@
 # Fdb version 4
-["makeindex praca_inz_kudelski_2026_v01.idx"] 1792342711.2915 "praca_inz_kudelski_2026_v01.idx" "praca_inz_kudelski_2026_v01.ind" "praca_inz_kudelski_2026_v01" 1794524972.60639 0
-  "praca_inz_kudelski_2026_v01.idx" 1794524971 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+["makeindex praca_inz_kudelski_2026_v01.idx"] 1797555384.14014 "praca_inz_kudelski_2026_v01.idx" "praca_inz_kudelski_2026_v01.ind" "praca_inz_kudelski_2026_v01" 1797556126.09679 0
+  "praca_inz_kudelski_2026_v01.idx" 1797556125 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
   (generated)
   "praca_inz_kudelski_2026_v01.ilg"
   "praca_inz_kudelski_2026_v01.ind"
   (rewritten before read)
-["pdflatex"] 1794524971.27422 "c:/Users/4maxk/Desktop/GitHub/CRISP-DM-web-app/Praca inżynierska-opis/praca_inz_kudelski_2026_v01.tex" "praca_inz_kudelski_2026_v01.pdf" "praca_inz_kudelski_2026_v01" 1794524972.60724 0
+["pdflatex"] 1797556124.43158 "c:/Users/4maxk/Desktop/GitHub/CRISP-DM-web-app/Praca inżynierska-opis/praca_inz_kudelski_2026_v01.tex" "praca_inz_kudelski_2026_v01.pdf" "praca_inz_kudelski_2026_v01" 1797556126.09805 0
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1781201172 80909 eab91d9745dd2edfd62a31d53cd5fe15 ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecbx1200.pk" 1781201181 31952 131c01be31d52cbd7dff89161a81221e ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecbx1440.pk" 1781277766 40136 0ca42fd544c6eda9d23d38d178f16aa0 ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecbx1728.pk" 1781201177 49100 701e350266b8dadbf1b1db42cc4071a3 ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecbx2488.pk" 1781201190 72288 201f7dcd8b18b17bb86fd95c4c0606bb ""
+  "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecrm0800.pk" 1797105538 19080 a90c2c27152f2ba8608ebced09b42dd7 ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecrm1095.pk" 1781201179 26228 70acf5823e6b6a4c8c4737a4c5920029 ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecrm1200.pk" 1781201188 28440 53a1564144dbceacdb820d54b1f5b062 ""
   "C:/Users/4maxk/AppData/Local/MiKTeX/fonts/pk/ljfour/jknappen/ec/dpi600/ecrm1440.pk" 1781201192 34320 9d0b5852fd6fac556d1acfc52709cb74 ""
@@ -25,6 +26,7 @@
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecbx1440.tfm" 993061960 3196 0b37fa3083e15c57cfa8c4ff52f2807a ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecbx1728.tfm" 993061962 3204 d35cb76836b6cb4ed404dd64a550530d ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecbx2488.tfm" 993061966 3192 b0a07ba84fb3fb36d088c4f796e254b9 ""
+  "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecrm0800.tfm" 993062118 3152 11ecf5aad6aacf00ff18f394ab23a8b5 ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecrm1095.tfm" 993062124 3172 eb6efaa83c6c52473a1c403f376eab0f ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecrm1200.tfm" 993062126 3152 4850ff0163852b7fab34bd55e1197f28 ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/fonts/tfm/jknappen/ec/ecrm1440.tfm" 993062128 3168 3bd7b08ba4330af81521911744311212 ""
@@ -97,14 +99,14 @@
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/tex/latex/listings/lstmisc.sty" 1763898348 77105 002e983b638eadbf04e580642335f689 ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/tex/latex/listings/lstpatch.sty" 1763898348 353 9024412f43e92cd5b21fe9ded82d0610 ""
   "C:/Users/4maxk/AppData/Local/Programs/MiKTeX/tex/latex/newfloat/newfloat.sty" 1696192043 30252 f6e8905c538136e67643aa414a2c9161 ""
-  "c:/Users/4maxk/Desktop/GitHub/CRISP-DM-web-app/Praca inżynierska-opis/praca_inz_kudelski_2026_v01.tex" 1794524969 30794 43a2d3d16199d5205b9688d54bf92f62 ""
-  "praca_inz_kudelski_2026_v01.aux" 1794524972 3829 12e7933cb03cfffb0801d902eb8d0cc1 "pdflatex"
-  "praca_inz_kudelski_2026_v01.ind" 1792342711 0 d41d8cd98f00b204e9800998ecf8427e "makeindex praca_inz_kudelski_2026_v01.idx"
-  "praca_inz_kudelski_2026_v01.locode" 1794524972 100 4353d675f6b597e3aa3d5147c8369dec "pdflatex"
-  "praca_inz_kudelski_2026_v01.lof" 1794524972 129 cea4326d0b03b145ebad777947f10814 "pdflatex"
-  "praca_inz_kudelski_2026_v01.lot" 1794524972 211 dcfee29585a7cea7bd05303cbfd35ade "pdflatex"
-  "praca_inz_kudelski_2026_v01.tex" 1794524969 30794 43a2d3d16199d5205b9688d54bf92f62 ""
-  "praca_inz_kudelski_2026_v01.toc" 1794524972 1766 0b1e37b014a5caebf9f16df1c086f715 "pdflatex"
+  "c:/Users/4maxk/Desktop/GitHub/CRISP-DM-web-app/Praca inżynierska-opis/praca_inz_kudelski_2026_v01.tex" 1797556121 61846 6206e257f327233b1c5d3f391949e718 ""
+  "praca_inz_kudelski_2026_v01.aux" 1797556125 5050 32906bcfab3868367e1177cd68078f23 "pdflatex"
+  "praca_inz_kudelski_2026_v01.ind" 1797555384 0 d41d8cd98f00b204e9800998ecf8427e "makeindex praca_inz_kudelski_2026_v01.idx"
+  "praca_inz_kudelski_2026_v01.locode" 1797556125 100 4353d675f6b597e3aa3d5147c8369dec "pdflatex"
+  "praca_inz_kudelski_2026_v01.lof" 1797556125 129 cea4326d0b03b145ebad777947f10814 "pdflatex"
+  "praca_inz_kudelski_2026_v01.lot" 1797556125 211 dcfee29585a7cea7bd05303cbfd35ade "pdflatex"
+  "praca_inz_kudelski_2026_v01.tex" 1797556121 61846 6206e257f327233b1c5d3f391949e718 ""
+  "praca_inz_kudelski_2026_v01.toc" 1797556125 2495 75c973ad1d2585ab2b3b458767f3fed6 "pdflatex"
   (generated)
   "praca_inz_kudelski_2026_v01.aux"
   "praca_inz_kudelski_2026_v01.idx"
